@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { open } from '@tauri-apps/plugin-dialog'
 import { useRecordingStore } from '../stores/recordingStore'
+import { useSettingsStore } from '../stores/settingsStore'
 import type { RecordingState, RecordingResult } from '../types'
 
 // 在 App 根组件调用，注册后端事件监听器
@@ -98,7 +100,27 @@ export function useRecordingActions() {
   const stop = async () => {
     try {
       useRecordingStore.getState().setRecordingState('saving')
-      await invoke('stop_recording')
+      const result = await invoke<RecordingResult>('stop_recording')
+
+      // 启用"询问保存位置"时，弹窗让用户选择目录并移动文件
+      const { askSaveLocation } = useSettingsStore.getState()
+      if (askSaveLocation) {
+        const selected = await open({
+          directory: true,
+          multiple: false,
+          title: '选择录制文件保存位置',
+        })
+        if (selected) {
+          const newPath = await invoke<string>('move_recording_file', {
+            fromPath: result.path,
+            toDir: selected,
+          })
+          useRecordingStore.getState().setLastSaveResult({
+            path: newPath,
+            filename: newPath.split(/[/\\]/).pop() || result.filename,
+          })
+        }
+      }
     } catch (e) {
       console.error('停止录制失败:', e)
       useRecordingStore.getState().setRecordingState('idle')

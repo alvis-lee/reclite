@@ -26,7 +26,7 @@ interface RecordingStore {
 }
 
 export const useRecordingStore = create<RecordingStore>()((set, get) => ({
-  currentMode: 'screen-audio',
+  currentMode: 'audio-only',
   recordingState: 'idle',
   elapsedTime: 0,
   lastSaveResult: null,

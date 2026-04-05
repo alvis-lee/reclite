@@ -7,6 +7,8 @@ import { useSettingsStore } from '../stores/settingsStore'
 export default function Settings() {
   const savePath = useSettingsStore((s) => s.savePath)
   const setSavePath = useSettingsStore((s) => s.setSavePath)
+  const askSaveLocation = useSettingsStore((s) => s.askSaveLocation)
+  const setAskSaveLocation = useSettingsStore((s) => s.setAskSaveLocation)
   const closeSettings = useSettingsStore((s) => s.closeSettings)
 
   // 初始化时从后端获取保存路径
@@ -60,6 +62,28 @@ export default function Settings() {
               >
                 <FolderOpen className="w-4 h-4" />
                 浏览
+              </button>
+            </div>
+          </div>
+
+          {/* 录制后询问保存位置 */}
+          <div>
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-sm text-gray-300">每次录制后询问保存位置</span>
+                <p className="text-xs text-gray-500 mt-0.5">启用后，录制完成时弹窗选择保存目录</p>
+              </div>
+              <button
+                onClick={() => setAskSaveLocation(!askSaveLocation)}
+                className={`relative w-10 h-5 rounded-full transition-colors ${
+                  askSaveLocation ? 'bg-blue-500' : 'bg-gray-600'
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform ${
+                    askSaveLocation ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
               </button>
             </div>
           </div>

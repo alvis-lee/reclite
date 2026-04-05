@@ -21,6 +21,7 @@ pub fn run() {
             commands::recording::stop_recording,
             commands::recording::get_save_path,
             commands::recording::set_save_path,
+            commands::recording::move_recording_file,
             commands::device::list_audio_devices,
             commands::device::list_video_devices,
         ])
@@ -28,13 +29,25 @@ pub fn run() {
             // 初始化系统托盘
             tray::setup_tray(app)?;
 
-            if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
-            }
+            // 日志文件名: YYYY-MM-DD_HH_mm.log
+            let log_name = chrono::Local::now().format("%Y-%m-%d_%H_%M").to_string();
+            app.handle().plugin(
+                tauri_plugin_log::Builder::default()
+                    .targets([
+                        tauri_plugin_log::Target::new(
+                            tauri_plugin_log::TargetKind::LogDir {
+                                file_name: Some(log_name),
+                            },
+                        ),
+                        tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Stdout),
+                        tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Webview),
+                    ])
+                    .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepOne)
+                    .max_file_size(400_000)
+                    .level(log::LevelFilter::Info)
+                    .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
+                    .build(),
+            )?;
             Ok(())
         })
         .run(tauri::generate_context!())
