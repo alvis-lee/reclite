@@ -1,11 +1,15 @@
 mod commands;
+mod config;
 mod device;
 mod file_manager;
 mod recording;
 mod tray;
 
+use std::path::PathBuf;
+use tauri::Manager;
 use tokio::sync::Mutex;
 use recording::manager::RecordingManager;
+use config::AppConfig;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -24,21 +28,43 @@ pub fn run() {
             commands::recording::move_recording_file,
             commands::device::list_audio_devices,
             commands::device::list_video_devices,
+            commands::config::get_log_dir,
+            commands::config::set_log_dir,
         ])
         .setup(|app| {
             // 初始化系统托盘
             tray::setup_tray(app)?;
 
+            // 读取应用配置
+            let app_data_dir = app.path().app_data_dir()?;
+            let app_config = AppConfig::load(&app_data_dir);
+
             // 日志文件名: YYYY-MM-DD_HH_mm.log
             let log_name = chrono::Local::now().format("%Y-%m-%d_%H_%M").to_string();
+
+            // 根据配置选择日志目标目录
+            let log_target = match &app_config.log_dir {
+                Some(dir) if !dir.is_empty() => {
+                    tauri_plugin_log::Target::new(
+                        tauri_plugin_log::TargetKind::Folder {
+                            path: PathBuf::from(dir),
+                            file_name: Some(log_name),
+                        },
+                    )
+                }
+                _ => {
+                    tauri_plugin_log::Target::new(
+                        tauri_plugin_log::TargetKind::LogDir {
+                            file_name: Some(log_name),
+                        },
+                    )
+                }
+            };
+
             app.handle().plugin(
                 tauri_plugin_log::Builder::default()
                     .targets([
-                        tauri_plugin_log::Target::new(
-                            tauri_plugin_log::TargetKind::LogDir {
-                                file_name: Some(log_name),
-                            },
-                        ),
+                        log_target,
                         tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Stdout),
                         tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Webview),
                     ])

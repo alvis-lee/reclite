@@ -11,3 +11,4 @@ src-tauri/target/
 .DS_Store
 Thumbs.db
 .output
+.log

@@ -7,16 +7,22 @@ import { useSettingsStore } from '../stores/settingsStore'
 export default function Settings() {
   const savePath = useSettingsStore((s) => s.savePath)
   const setSavePath = useSettingsStore((s) => s.setSavePath)
+  const logDir = useSettingsStore((s) => s.logDir)
+  const setLogDir = useSettingsStore((s) => s.setLogDir)
   const askSaveLocation = useSettingsStore((s) => s.askSaveLocation)
   const setAskSaveLocation = useSettingsStore((s) => s.setAskSaveLocation)
   const closeSettings = useSettingsStore((s) => s.closeSettings)
 
-  // 初始化时从后端获取保存路径
+  // 初始化时从后端获取保存路径和日志目录
   useEffect(() => {
     invoke<string>('get_save_path').then((path) => {
       if (path) setSavePath(path)
     }).catch(console.error)
-  }, [setSavePath])
+
+    invoke<string | null>('get_log_dir').then((dir) => {
+      if (dir) setLogDir(dir)
+    }).catch(console.error)
+  }, [setSavePath, setLogDir])
 
   const handleBrowse = async () => {
     const selected = await open({
@@ -27,6 +33,18 @@ export default function Settings() {
     if (selected) {
       setSavePath(selected)
       await invoke('set_save_path', { path: selected })
+    }
+  }
+
+  const handleLogDirBrowse = async () => {
+    const selected = await open({
+      directory: true,
+      multiple: false,
+      title: '选择日志文件存储路径',
+    })
+    if (selected) {
+      setLogDir(selected)
+      await invoke('set_log_dir', { path: selected })
     }
   }
 
@@ -64,6 +82,27 @@ export default function Settings() {
                 浏览
               </button>
             </div>
+          </div>
+
+          {/* 日志存储目录 */}
+          <div>
+            <label className="block text-sm text-gray-400 mb-2">日志存储目录</label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                readOnly
+                value={logDir || '系统默认（%LocalAppData%\\...\\logs）'}
+                className="flex-1 bg-gray-700 text-white text-sm rounded px-3 py-2 border border-gray-600"
+              />
+              <button
+                onClick={handleLogDirBrowse}
+                className="flex items-center gap-1 px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white text-sm rounded border border-gray-600 transition-colors"
+              >
+                <FolderOpen className="w-4 h-4" />
+                浏览
+              </button>
+            </div>
+            <p className="text-xs text-gray-500 mt-1">更改后需重启应用生效</p>
           </div>
 
           {/* 录制后询问保存位置 */}
