@@ -1,17 +1,24 @@
 use std::process::Command;
 use std::os::windows::process::CommandExt;
 use crate::recording::types::Device;
+use log::{info, debug, error};
 
 // 通过 FFmpeg 枚举 dshow 设备
 fn list_dshow_devices() -> Result<String, String> {
+    info!("[Device] 开始枚举 dshow 设备...");
+    
     let output = Command::new("ffmpeg")
         .args(["-list_devices", "true", "-f", "dshow", "-i", "dummy"])
         .creation_flags(0x00000008) // CREATE_NO_WINDOW
         .output()
-        .map_err(|e| format!("执行 FFmpeg 失败: {}", e))?;
+        .map_err(|e| {
+            error!("[Device] 执行 FFmpeg 枚举设备失败: {}", e);
+            format!("执行 FFmpeg 失败: {}", e)
+        })?;
 
     // FFmpeg 将设备列表输出到 stderr
     let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+    debug!("[Device] FFmpeg 设备列表输出:\n{}", stderr);
     Ok(stderr)
 }
 
@@ -22,6 +29,7 @@ fn parse_devices(output: &str, device_type: &str) -> Vec<Device> {
         // 匹配格式：[dshow @ ...] "设备名" (video) 或 (audio)
         if line.contains(&format!("({})", device_type)) && line.contains("\"") {
             if let Some(name) = extract_quoted_name(line) {
+                debug!("[Device] 发现 {} 设备: {}", device_type, name);
                 devices.push(Device {
                     id: name.clone(),
                     name,
@@ -42,12 +50,24 @@ fn extract_quoted_name(line: &str) -> Option<String> {
 
 // 枚举音频设备
 pub fn list_audio_devices() -> Result<Vec<Device>, String> {
+    info!("[Device] 枚举音频设备...");
     let output = list_dshow_devices()?;
-    Ok(parse_devices(&output, "audio"))
+    let devices = parse_devices(&output, "audio");
+    info!("[Device] 发现 {} 个音频设备", devices.len());
+    for device in &devices {
+        info!("[Device] 音频设备: {}", device.name);
+    }
+    Ok(devices)
 }
 
 // 枚举视频设备
 pub fn list_video_devices() -> Result<Vec<Device>, String> {
+    info!("[Device] 枚举视频设备...");
     let output = list_dshow_devices()?;
-    Ok(parse_devices(&output, "video"))
+    let devices = parse_devices(&output, "video");
+    info!("[Device] 发现 {} 个视频设备", devices.len());
+    for device in &devices {
+        info!("[Device] 视频设备: {}", device.name);
+    }
+    Ok(devices)
 }

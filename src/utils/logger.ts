@@ -3,7 +3,6 @@ import {
   error as tauriError,
   warn as tauriWarn,
   debug as tauriDebug,
-  attachConsole,
 } from '@tauri-apps/plugin-log'
 
 // 保存原始 console 方法
@@ -15,40 +14,58 @@ const originalConsole = {
   debug: console.debug.bind(console),
 }
 
+// 标记是否正在处理日志，防止递归
+let isLogging = false
+
 // 模块导入时自动初始化，无需手动调用
 initLogger()
 
 async function initLogger(): Promise<void> {
-
-  // 将 Rust 后端日志转发到 webview 控制台
-  await attachConsole()
+  // 注意：不再调用 attachConsole()，后端日志不会转发到前端
 
   // 拦截 console 方法，同时写浏览器控制台和日志文件
   console.log = (...args: unknown[]) => {
     originalConsole.log(...args)
-    tauriInfo(formatArgs(args)).catch(() => {})
+    if (!isLogging) {
+      isLogging = true
+      tauriInfo(formatArgs(args)).catch(() => {}).finally(() => { isLogging = false })
+    }
   }
 
   console.error = (...args: unknown[]) => {
     originalConsole.error(...args)
-    tauriError(formatArgs(args)).catch(() => {})
+    if (!isLogging) {
+      isLogging = true
+      tauriError(formatArgs(args)).catch(() => {}).finally(() => { isLogging = false })
+    }
   }
 
   console.warn = (...args: unknown[]) => {
     originalConsole.warn(...args)
-    tauriWarn(formatArgs(args)).catch(() => {})
+    if (!isLogging) {
+      isLogging = true
+      tauriWarn(formatArgs(args)).catch(() => {}).finally(() => { isLogging = false })
+    }
   }
 
   console.info = (...args: unknown[]) => {
     originalConsole.info(...args)
-    tauriInfo(formatArgs(args)).catch(() => {})
+    if (!isLogging) {
+      isLogging = true
+      tauriInfo(formatArgs(args)).catch(() => {}).finally(() => { isLogging = false })
+    }
   }
 
   console.debug = (...args: unknown[]) => {
     originalConsole.debug(...args)
-    tauriDebug(formatArgs(args)).catch(() => {})
+    if (!isLogging) {
+      isLogging = true
+      tauriDebug(formatArgs(args)).catch(() => {}).finally(() => { isLogging = false })
+    }
   }
 }
+
+
 
 /** 将多参数序列化为单字符串 */
 function formatArgs(args: unknown[]): string {
