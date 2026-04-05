@@ -23,7 +23,7 @@ pub fn build_args(
     }
 }
 
-// 仅录音：dshow 麦克风 → AAC 编码 → .aac 文件
+// 仅录音：dshow 麦克风 → MP3 编码 → .mp3 文件
 fn build_audio_only(audio_device: Option<&str>, output: &Path) -> Result<Vec<String>, String> {
     let device = audio_device.ok_or("未指定麦克风设备")?;
     Ok(vec![
@@ -33,7 +33,9 @@ fn build_audio_only(audio_device: Option<&str>, output: &Path) -> Result<Vec<Str
         "-i".to_string(),
         format!("audio={}", device),
         "-c:a".to_string(),
-        "aac".to_string(),
+        "libmp3lame".to_string(),
+        "-q:a".to_string(),
+        "4".to_string(),
         "-y".to_string(),
         output.to_string_lossy().to_string(),
     ])

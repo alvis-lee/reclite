@@ -85,7 +85,7 @@ impl RecordingMode {
     // 输出文件扩展名
     pub fn output_ext(&self) -> &str {
         if self == &RecordingMode::AudioOnly {
-            "aac"
+            "mp3"
         } else {
             "mp4"
         }

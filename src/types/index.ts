@@ -35,12 +35,12 @@ export interface ModeConfig {
   screen: boolean
   camera: boolean
   audio: boolean
-  outputFormat: 'mp4' | 'aac'
+  outputFormat: 'mp4' | 'mp3'
 }
 
 // 模式配置映射
 export const MODE_CONFIG: Record<RecordingMode, ModeConfig> = {
-  'audio-only': { screen: false, camera: false, audio: true, outputFormat: 'aac' },
+  'audio-only': { screen: false, camera: false, audio: true, outputFormat: 'mp3' },
   'screen-only': { screen: true, camera: false, audio: false, outputFormat: 'mp4' },
   'camera-only': { screen: false, camera: true, audio: false, outputFormat: 'mp4' },
   'screen-audio': { screen: true, camera: false, audio: true, outputFormat: 'mp4' },
