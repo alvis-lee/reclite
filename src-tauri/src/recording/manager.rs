@@ -1,3 +1,4 @@
+use std::time::Instant;
 use tauri::{AppHandle, Emitter};
 use crate::recording::types::{RecordingMode, RecordingOptions, RecordingResult, RecordingState};
 use crate::recording::ffmpeg::FFmpegProcess;
@@ -10,6 +11,9 @@ pub struct RecordingManager {
     ffmpeg: Option<FFmpegProcess>,
     mode: Option<RecordingMode>,
     save_dir: String,
+    tick_task: Option<tokio::task::JoinHandle<()>>,
+    start_time: Option<Instant>,
+    accumulated_elapsed: u64,
 }
 
 impl RecordingManager {
@@ -20,6 +24,9 @@ impl RecordingManager {
             ffmpeg: None,
             mode: None,
             save_dir: default_dir.to_string_lossy().to_string(),
+            tick_task: None,
+            start_time: None,
+            accumulated_elapsed: 0,
         }
     }
 
@@ -68,6 +75,11 @@ impl RecordingManager {
         self.ffmpeg = Some(ffmpeg);
         self.mode = Some(options.mode.clone());
         self.state = RecordingState::Recording;
+        self.start_time = Some(Instant::now());
+        self.accumulated_elapsed = 0;
+
+        // 启动 tick 定时任务，每秒通知前端更新计时器
+        self.start_tick_task(app);
 
         // 通知前端状态变更
         let _ = app.emit("recording:state_changed", serde_json::json!({
@@ -87,6 +99,9 @@ impl RecordingManager {
             ffmpeg.pause().await?;
         }
 
+        // 停止 tick 任务，保存已累计时间
+        self.stop_tick_task();
+
         self.state = RecordingState::Paused;
         let _ = app.emit("recording:state_changed", serde_json::json!({
             "state": "paused"
@@ -104,6 +119,10 @@ impl RecordingManager {
         if let Some(ref ffmpeg) = self.ffmpeg {
             ffmpeg.resume().await?;
         }
+
+        // 重新启动 tick 任务，从累计值继续
+        self.start_time = Some(Instant::now());
+        self.start_tick_task(app);
 
         self.state = RecordingState::Recording;
         let _ = app.emit("recording:state_changed", serde_json::json!({
@@ -123,6 +142,9 @@ impl RecordingManager {
         let _ = app.emit("recording:state_changed", serde_json::json!({
             "state": "saving"
         }));
+
+        // 停止 tick 任务并重置计时
+        self.stop_tick_task();
 
         // 停止 FFmpeg 进程
         if let Some(mut ffmpeg) = self.ffmpeg.take() {
@@ -154,5 +176,34 @@ impl RecordingManager {
 
         self.state = RecordingState::Idle;
         Err("没有正在运行的录制进程".to_string())
+    }
+
+    /// 启动 tick 定时任务
+    fn start_tick_task(&mut self, app: &AppHandle) {
+        let app_clone = app.clone();
+        let already_elapsed = self.accumulated_elapsed;
+
+        let tick_handle = tokio::spawn(async move {
+            let mut interval = tokio::time::interval(std::time::Duration::from_secs(1));
+            let mut additional: u64 = 0;
+            loop {
+                interval.tick().await;
+                additional += 1;
+                let _ = app_clone.emit("recording:tick", serde_json::json!({
+                    "elapsed": already_elapsed + additional
+                }));
+            }
+        });
+        self.tick_task = Some(tick_handle);
+    }
+
+    /// 停止 tick 任务并累计已流逝时间
+    fn stop_tick_task(&mut self) {
+        if let Some(handle) = self.tick_task.take() {
+            handle.abort();
+        }
+        if let Some(start) = self.start_time.take() {
+            self.accumulated_elapsed += start.elapsed().as_secs();
+        }
     }
 }

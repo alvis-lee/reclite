@@ -6,11 +6,11 @@
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "preinstall": "npx only-allow pnpm",
-    "start": "tauri dev",
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "tauri": "tauri"
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "dev:web": "vite",
+    "build:web": "vite build",
+    "preview": "vite preview"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.10.1",

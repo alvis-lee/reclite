@@ -1,14 +1,14 @@
 import { Circle, Pause, Square, Play, Settings } from 'lucide-react'
 import { useRecordingStore } from '../stores/recordingStore'
 import { useSettingsStore } from '../stores/settingsStore'
-import { useRecording } from '../hooks/useRecording'
+import { useRecordingActions } from '../hooks/useRecording'
 import Timer from './Timer'
 
 export default function Controls() {
   const recordingState = useRecordingStore((s) => s.recordingState)
   const elapsedTime = useRecordingStore((s) => s.elapsedTime)
   const toggleSettings = useSettingsStore((s) => s.toggleSettings)
-  const { start, pause, resume, stop } = useRecording()
+  const { start, pause, resume, stop } = useRecordingActions()
 
   return (
     <div className="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-t border-gray-700">
