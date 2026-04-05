@@ -1,10 +1,13 @@
 use std::path::PathBuf;
 use std::os::windows::process::CommandExt;
+use std::time::Duration;
 use tokio::process::{Child, Command};
-use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::time::timeout;
 use log::{info, error, debug, warn};
 
 const CREATE_NO_WINDOW: u32 = 0x00000008;
+const STOP_TIMEOUT_MS: u64 = 5000; // 等待 FFmpeg 优雅退出的超时时间
 
 // FFmpeg 子进程封装
 pub struct FFmpegProcess {
@@ -36,6 +39,7 @@ impl FFmpegProcess {
         let mut child = Command::new(&args[0])
             .args(&args[1..])
             .creation_flags(CREATE_NO_WINDOW)
+            .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())
             .spawn()
@@ -102,14 +106,55 @@ impl FFmpegProcess {
         Ok(())
     }
 
-    /// 停止 FFmpeg 进程（发送终止信号后等待退出）
+    /// 停止 FFmpeg 进程（优雅退出：发送 'q' 后等待，超时则强制终止）
     pub async fn stop(&mut self) -> Result<(), String> {
         if let Some(ref mut child) = self.process {
-            info!("[FFmpeg] 正在终止进程...");
-            child.kill().await.map_err(|e| {
-                error!("[FFmpeg] 终止进程失败: {}", e);
-                format!("终止 FFmpeg 失败: {}", e)
-            })?;
+            info!("[FFmpeg] 正在停止进程（优雅退出）...");
+
+            // 尝试通过 stdin 发送 'q' 让 FFmpeg 优雅退出
+            let graceful = if let Some(ref mut stdin) = child.stdin {
+                match stdin.write_all(b"q").await {
+                    Ok(_) => {
+                        info!("[FFmpeg] 已发送退出信号 'q'");
+                        true
+                    }
+                    Err(e) => {
+                        warn!("[FFmpeg] 发送退出信号失败: {}", e);
+                        false
+                    }
+                }
+            } else {
+                warn!("[FFmpeg] 无法获取 stdin 管道");
+                false
+            };
+
+            if graceful {
+                // 等待 FFmpeg 优雅退出（带超时）
+                let wait_result = timeout(
+                    Duration::from_millis(STOP_TIMEOUT_MS),
+                    child.wait()
+                ).await;
+
+                match wait_result {
+                    Ok(Ok(status)) => {
+                        info!("[FFmpeg] 进程已优雅退出，状态码: {:?}", status.code());
+                        self.process = None;
+                        return Ok(());
+                    }
+                    Ok(Err(e)) => {
+                        error!("[FFmpeg] 等待进程退出失败: {}", e);
+                    }
+                    Err(_) => {
+                        warn!("[FFmpeg] 优雅退出超时，将强制终止");
+                    }
+                }
+            }
+
+            // 后备方案：强制终止
+            info!("[FFmpeg] 正在强制终止进程...");
+            if let Err(e) = child.kill().await {
+                error!("[FFmpeg] 强制终止进程失败: {}", e);
+            }
 
             let status = child.wait().await.map_err(|e| {
                 error!("[FFmpeg] 等待进程退出失败: {}", e);
