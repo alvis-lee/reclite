@@ -13,7 +13,7 @@ export default function Settings() {
   const setAskSaveLocation = useSettingsStore((s) => s.setAskSaveLocation)
   const closeSettings = useSettingsStore((s) => s.closeSettings)
 
-  // 初始化时从后端获取保存路径和日志目录
+  // 初始化时从后端获取所有设置
   useEffect(() => {
     invoke<string>('get_save_path').then((path) => {
       if (path) setSavePath(path)
@@ -22,7 +22,11 @@ export default function Settings() {
     invoke<string | null>('get_log_dir').then((dir) => {
       if (dir) setLogDir(dir)
     }).catch(console.error)
-  }, [setSavePath, setLogDir])
+
+    invoke<boolean>('get_ask_save_location').then((v) => {
+      setAskSaveLocation(v)
+    }).catch(console.error)
+  }, [setSavePath, setLogDir, setAskSaveLocation])
 
   const handleBrowse = async () => {
     const selected = await open({
@@ -113,7 +117,11 @@ export default function Settings() {
                 <p className="text-xs text-gray-500 mt-0.5">启用后，录制完成时弹窗选择保存目录</p>
               </div>
               <button
-                onClick={() => setAskSaveLocation(!askSaveLocation)}
+                onClick={async () => {
+                  const newValue = !askSaveLocation
+                  setAskSaveLocation(newValue)
+                  await invoke('set_ask_save_location', { value: newValue })
+                }}
                 className={`relative w-10 h-5 rounded-full transition-colors ${
                   askSaveLocation ? 'bg-blue-500' : 'bg-gray-600'
                 }`}

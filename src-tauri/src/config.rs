@@ -3,8 +3,13 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize, Default)]
 pub struct AppConfig {
-    /// 自定义日志目录，None 时使用系统默认
+    /// 录制文件保存目录，None 时使用系统默认
+    pub save_dir: Option<String>,
+    /// 日志存储目录，None 时使用系统默认
     pub log_dir: Option<String>,
+    /// 每次录制完成后询问保存位置
+    #[serde(default)]
+    pub ask_save_location: bool,
 }
 
 impl AppConfig {

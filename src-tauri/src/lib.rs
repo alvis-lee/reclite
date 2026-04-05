@@ -30,6 +30,8 @@ pub fn run() {
             commands::device::list_video_devices,
             commands::config::get_log_dir,
             commands::config::set_log_dir,
+            commands::config::get_ask_save_location,
+            commands::config::set_ask_save_location,
         ])
         .setup(|app| {
             // 初始化系统托盘
@@ -38,6 +40,15 @@ pub fn run() {
             // 读取应用配置
             let app_data_dir = app.path().app_data_dir()?;
             let app_config = AppConfig::load(&app_data_dir);
+
+            // 从配置恢复保存路径到 RecordingManager
+            if let Some(ref save_dir) = app_config.save_dir {
+                if !save_dir.is_empty() {
+                    let manager = app.state::<Mutex<RecordingManager>>();
+                    let mut m = manager.blocking_lock();
+                    m.set_save_dir(save_dir.clone());
+                }
+            }
 
             // 日志文件名: YYYY-MM-DD_HH_mm.log
             let log_name = chrono::Local::now().format("%Y-%m-%d_%H_%M").to_string();
