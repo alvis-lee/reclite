@@ -30,6 +30,17 @@ export interface RecordingResult {
   sizeBytes: number
 }
 
+// 录制文件信息（仅当前会话有效）
+export interface RecordingFile {
+  id: string
+  fileName: string
+  filePath: string
+  duration: number
+  size: number
+  createdAt: number
+  mode: RecordingMode
+}
+
 // 模式配置：各模式是否需要音频/视频/屏幕
 export interface ModeConfig {
   screen: boolean

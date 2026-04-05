@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { RecordingMode, RecordingState, Device } from '../types'
+import type { RecordingMode, RecordingState, Device, RecordingFile } from '../types'
 
 interface RecordingStore {
   // 录制状态
@@ -14,6 +14,11 @@ interface RecordingStore {
   selectedAudioDevice: string | null
   selectedVideoDevice: string | null
 
+  // 录制文件列表（仅当前会话）
+  recordingFiles: RecordingFile[]
+  currentPlayingFile: RecordingFile | null
+  isPlaying: boolean
+
   // 动作
   setMode: (mode: RecordingMode) => boolean
   setRecordingState: (state: RecordingState) => void
@@ -23,6 +28,13 @@ interface RecordingStore {
   setVideoDevices: (devices: Device[]) => void
   selectAudioDevice: (name: string | null) => void
   selectVideoDevice: (name: string | null) => void
+
+  // 文件列表操作
+  addRecordingFile: (file: RecordingFile) => void
+  removeRecordingFile: (id: string) => void
+  renameRecordingFile: (id: string, newName: string) => void
+  setCurrentPlayingFile: (file: RecordingFile | null) => void
+  setIsPlaying: (playing: boolean) => void
 }
 
 export const useRecordingStore = create<RecordingStore>()((set, get) => ({
@@ -35,6 +47,11 @@ export const useRecordingStore = create<RecordingStore>()((set, get) => ({
   videoDevices: [],
   selectedAudioDevice: null,
   selectedVideoDevice: null,
+
+  // 录制文件列表（仅当前会话）
+  recordingFiles: [],
+  currentPlayingFile: null,
+  isPlaying: false,
 
   setMode: (mode) => {
     // 录制中禁止切换模式
@@ -72,4 +89,31 @@ export const useRecordingStore = create<RecordingStore>()((set, get) => ({
 
   selectAudioDevice: (name) => set({ selectedAudioDevice: name }),
   selectVideoDevice: (name) => set({ selectedVideoDevice: name }),
+
+  // 文件列表操作
+  addRecordingFile: (file) => {
+    set((state) => ({
+      recordingFiles: [file, ...state.recordingFiles],
+    }))
+  },
+
+  removeRecordingFile: (id) => {
+    set((state) => ({
+      recordingFiles: state.recordingFiles.filter((f) => f.id !== id),
+      // 如果删除的是当前播放的文件，清空播放状态
+      currentPlayingFile: state.currentPlayingFile?.id === id ? null : state.currentPlayingFile,
+      isPlaying: state.currentPlayingFile?.id === id ? false : state.isPlaying,
+    }))
+  },
+
+  renameRecordingFile: (id, newName) => {
+    set((state) => ({
+      recordingFiles: state.recordingFiles.map((f) =>
+        f.id === id ? { ...f, fileName: newName } : f
+      ),
+    }))
+  },
+
+  setCurrentPlayingFile: (file) => set({ currentPlayingFile: file }),
+  setIsPlaying: (playing) => set({ isPlaying: playing }),
 }))

@@ -32,6 +32,8 @@ pub fn run() {
             commands::config::set_log_dir,
             commands::config::get_ask_save_location,
             commands::config::set_ask_save_location,
+            commands::file::delete_file,
+            commands::file::rename_file,
         ])
         .setup(|app| {
             // 初始化系统托盘
@@ -50,8 +52,8 @@ pub fn run() {
                 }
             }
 
-            // 日志文件名: YYYY-MM-DD_HH_mm.log
-            let log_name = chrono::Local::now().format("%Y-%m-%d_%H_%M").to_string();
+            // 日志文件名: YYYYMMDD.log
+            let log_name = chrono::Local::now().format("%Y%m%d").to_string();
 
             // 根据配置选择日志目标目录
             let log_target = match &app_config.log_dir {
@@ -83,8 +85,25 @@ pub fn run() {
                     .max_file_size(400_000)
                     .level(log::LevelFilter::Info)
                     .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
+                    .format(|out, message, record| {
+                        out.finish(format_args!(
+                            "[{}][{}][{}] {}",
+                            chrono::Local::now().format("%H:%M:%S%.3f"),
+                            record.level(),
+                            record.target(),
+                            message
+                        ))
+                    })
                     .build(),
             )?;
+
+            // 写入启动标识日志，便于区分不同启动实例
+            let start_time = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+            log::info!("========================================");
+            log::info!("RecLite 应用启动");
+            log::info!("启动时间: {}", start_time);
+            log::info!("========================================");
+
             Ok(())
         })
         .run(tauri::generate_context!())

@@ -1,5 +1,5 @@
 import { useRef, useEffect } from 'react'
-import { Mic, Monitor, Video, Volume2 } from 'lucide-react'
+import { Mic, Monitor, Video } from 'lucide-react'
 import { MODE_CONFIG } from '../types'
 import type { RecordingMode } from '../types'
 

@@ -14,7 +14,7 @@ export function useRecordingEvents() {
 
     async function setupListeners() {
       console.log('[useRecordingEvents] 设置后端事件监听器...')
-      
+
       const un1 = await listen<{ state: string }>('recording:state_changed', (e) => {
         console.log('[useRecordingEvents] 收到状态变更事件:', e.payload.state)
         if (!cancelled) {
@@ -41,6 +41,18 @@ export function useRecordingEvents() {
             filename: e.payload.filename,
           })
           store.setElapsedTime(0)
+
+          // 添加录制文件到列表
+          const newFile = {
+            id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+            fileName: e.payload.filename,
+            filePath: e.payload.path,
+            duration: store.elapsedTime,
+            size: e.payload.sizeBytes,
+            createdAt: Date.now(),
+            mode: store.currentMode,
+          }
+          store.addRecordingFile(newFile)
         }
       })
       if (cancelled) { un3(); return }
@@ -51,7 +63,7 @@ export function useRecordingEvents() {
       })
       if (cancelled) { un4(); return }
       unlisteners.push(un4)
-      
+
       console.log('[useRecordingEvents] 事件监听器设置完成')
     }
 
@@ -72,7 +84,7 @@ export function useRecordingActions() {
   const selectedVideoDevice = useRecordingStore((s) => s.selectedVideoDevice)
 
   const start = async () => {
-    console.log('[useRecordingActions] 调用 start_recording，模式:', currentMode, 
+    console.log('[useRecordingActions] 调用 start_recording，模式:', currentMode,
       '音频设备:', selectedAudioDevice, '视频设备:', selectedVideoDevice)
     try {
       await invoke('start_recording', {
