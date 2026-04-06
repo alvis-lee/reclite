@@ -1,14 +1,15 @@
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useCallback, useState } from 'react'
 import { Mic, Monitor, Video } from 'lucide-react'
 import { MODE_CONFIG } from '../types'
 import type { RecordingMode } from '../types'
+import { useWebMRecording } from '../hooks/useWebMRecording'
 
 interface PreviewProps {
   mode: RecordingMode
   isRecording: boolean
+  onStopRecording?: (path: string, size: number) => void
 }
 
-// 音量电平占位组件
 function AudioLevelVisualizer({ isRecording }: { isRecording: boolean }) {
   return (
     <div className="flex flex-col items-center justify-center h-full gap-3">
@@ -31,7 +32,6 @@ function AudioLevelVisualizer({ isRecording }: { isRecording: boolean }) {
   )
 }
 
-// 屏幕预览占位
 function ScreenPreview({ isRecording }: { isRecording: boolean }) {
   return (
     <div className="flex flex-col items-center justify-center h-full gap-3">
@@ -43,28 +43,104 @@ function ScreenPreview({ isRecording }: { isRecording: boolean }) {
   )
 }
 
-// 摄像头预览
-function CameraPreview({ isRecording }: { isRecording: boolean }) {
-  // TODO: 暂时禁用预览，测试录制
+function CameraPreview({ isRecording, onStopRecording }: { 
+  isRecording: boolean
+  onStopRecording?: (path: string, size: number) => void 
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [localRecording, setLocalRecording] = useState(false)
+
+  const { startRecording, stopRecording } = useWebMRecording({
+    onRecordingStart: (path) => {
+      console.log('[CameraPreview] 录制开始:', path)
+    },
+    onRecordingStop: (path, size) => {
+      console.log('[CameraPreview] 录制结束:', path, size)
+      setLocalRecording(false)
+      onStopRecording?.(path, size)
+    },
+    onError: (err) => {
+      console.error('[CameraPreview] 录制错误:', err)
+      setError(err)
+      setLocalRecording(false)
+    },
+  })
+
+  const startPreview = useCallback(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 30 },
+        },
+        audio: false,
+      })
+      streamRef.current = stream
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+      }
+      setError(null)
+    } catch (e) {
+      console.error('[CameraPreview] 获取摄像头失败:', e)
+      setError('无法访问摄像头')
+    }
+  }, [])
+
+  const stopPreview = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null
+    }
+  }, [])
+
+  useEffect(() => {
+    if (isRecording && !localRecording && streamRef.current) {
+      setLocalRecording(true)
+      startRecording(streamRef.current, true)
+    } else if (!isRecording && localRecording) {
+      stopRecording()
+    }
+  }, [isRecording, localRecording, startRecording, stopRecording])
+
+  useEffect(() => {
+    startPreview()
+    return () => {
+      stopPreview()
+    }
+  }, [startPreview, stopPreview])
+
   return (
-    <div className="flex flex-col items-center justify-center h-full">
-      <div className="flex flex-col items-center gap-3">
-        <Video className="w-16 h-16 text-purple-400" />
-        <span className="text-sm text-gray-500">
-          {isRecording ? '正在录制摄像头...' : '准备录制摄像头'}
-        </span>
-      </div>
+    <div className="flex flex-col items-center justify-center h-full w-full">
+      {error ? (
+        <div className="flex flex-col items-center gap-3">
+          <Video className="w-16 h-16 text-red-400" />
+          <span className="text-sm text-red-400">{error}</span>
+        </div>
+      ) : (
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          muted
+          className="max-h-full max-w-full rounded object-contain bg-gray-800"
+        />
+      )}
     </div>
   )
 }
 
-export default function Preview({ mode, isRecording }: PreviewProps) {
+export default function Preview({ mode, isRecording, onStopRecording }: PreviewProps) {
   const config = MODE_CONFIG[mode]
 
   return (
     <div className="flex-1 flex items-center justify-center bg-gray-900/50 rounded-lg m-3 min-h-[280px] relative overflow-hidden">
       {config.screen && config.camera ? (
-        // PIP 模式：屏幕为主画面，摄像头为小窗
         <div className="relative w-full h-full flex items-center justify-center">
           <ScreenPreview isRecording={isRecording} />
           <div className="absolute bottom-3 right-3 w-32 h-24 rounded border-2 border-blue-400/50 overflow-hidden bg-gray-800">
@@ -72,14 +148,13 @@ export default function Preview({ mode, isRecording }: PreviewProps) {
           </div>
         </div>
       ) : config.camera ? (
-        <CameraPreview isRecording={isRecording} />
+        <CameraPreview isRecording={isRecording} onStopRecording={onStopRecording} />
       ) : config.screen ? (
         <ScreenPreview isRecording={isRecording} />
       ) : (
         <AudioLevelVisualizer isRecording={isRecording} />
       )}
 
-      {/* 录制中指示灯 */}
       {isRecording && (
         <div className="absolute top-3 left-3 flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-red-500 animate-pulse" />

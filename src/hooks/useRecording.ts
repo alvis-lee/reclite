@@ -4,7 +4,13 @@ import { listen } from '@tauri-apps/api/event'
 import { open } from '@tauri-apps/plugin-dialog'
 import { useRecordingStore } from '../stores/recordingStore'
 import { useSettingsStore } from '../stores/settingsStore'
-import type { RecordingState, RecordingResult } from '../types'
+import type { RecordingState, RecordingResult, RecordingMode } from '../types'
+import { MODE_CONFIG } from '../types'
+
+function isFrontendRecordingMode(mode: RecordingMode): boolean {
+  const config = MODE_CONFIG[mode]
+  return config.camera && !config.screen && !config.audio
+}
 
 // 在 App 根组件调用，注册后端事件监听器
 export function useRecordingEvents() {
@@ -84,9 +90,16 @@ export function useRecordingActions() {
   const selectedVideoDevice = useRecordingStore((s) => s.selectedVideoDevice)
 
   const start = async () => {
-    console.log('[useRecordingActions] 调用 start_recording，模式:', currentMode,
-      '音频设备:', selectedAudioDevice, '视频设备:', selectedVideoDevice)
+    console.log('[useRecordingActions] 开始录制，模式:', currentMode)
 
+    // 摄像头模式使用前端录制（Preview 组件处理）
+    if (isFrontendRecordingMode(currentMode)) {
+      console.log('[useRecordingActions] 使用前端录制（摄像头模式）')
+      useRecordingStore.getState().setRecordingState('recording')
+      return
+    }
+
+    // 其他模式使用后端 FFmpeg
     try {
       await invoke('start_recording', {
         options: {
@@ -125,7 +138,16 @@ export function useRecordingActions() {
   }
 
   const stop = async () => {
-    console.log('[useRecordingActions] 调用 stop_recording')
+    console.log('[useRecordingActions] 停止录制，模式:', currentMode)
+
+    // 摄像头模式使用前端录制（Preview 组件处理）
+    if (isFrontendRecordingMode(currentMode)) {
+      console.log('[useRecordingActions] 使用前端停止（摄像头模式）')
+      useRecordingStore.getState().setRecordingState('saving')
+      return
+    }
+
+    // 其他模式使用后端 FFmpeg
     try {
       useRecordingStore.getState().setRecordingState('saving')
       const result = await invoke<RecordingResult>('stop_recording')

@@ -25,10 +25,37 @@ export default function App() {
   const selectAudioDevice = useRecordingStore((s) => s.selectAudioDevice)
   const selectVideoDevice = useRecordingStore((s) => s.selectVideoDevice)
   const isSettingsOpen = useSettingsStore((s) => s.isSettingsOpen)
+  const addRecordingFile = useRecordingStore((s) => s.addRecordingFile)
+  const setLastSaveResult = useRecordingStore((s) => s.setLastSaveResult)
+  const setRecordingState = useRecordingStore((s) => s.setRecordingState)
+  const elapsedTime = useRecordingStore((s) => s.elapsedTime)
+  const setElapsedTime = useRecordingStore((s) => s.setElapsedTime)
 
   const config = MODE_CONFIG[currentMode]
   const isRecording = recordingState === 'recording'
   const isAudioMode = config.audio && !config.screen && !config.camera
+
+  const handleStopRecording = (path: string, size: number) => {
+    console.log('[App] 前端录制完成:', path, size)
+    const filename = path.split(/[/\\]/).pop() || 'recording.mp4'
+
+    setLastSaveResult({ path, filename })
+    setRecordingState('idle')
+
+    const newFile = {
+      id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      fileName: filename,
+      filePath: path,
+      duration: elapsedTime,
+      size,
+      createdAt: Date.now(),
+      mode: currentMode,
+    }
+    addRecordingFile(newFile)
+
+    // 重置计时器
+    setElapsedTime(0)
+  }
 
   return (
     <div className="h-screen flex flex-col bg-gray-900 text-white relative select-none overflow-hidden">
@@ -41,7 +68,7 @@ export default function App() {
         <div className="flex-1 flex flex-col min-w-0">
           {/* 预览区域 */}
           <div className="flex-1 min-h-0">
-            <Preview mode={currentMode} isRecording={isRecording} />
+            <Preview mode={currentMode} isRecording={isRecording} onStopRecording={handleStopRecording} />
           </div>
 
           {/* 音频可视化（仅录音模式） */}
