@@ -30,6 +30,18 @@ pub struct Device {
     pub id: String,
 }
 
+// 显示器信息
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DisplayDevice {
+    pub id: String,
+    pub name: String,
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+    pub is_primary: bool,
+}
+
 // 录制启动参数（从前端传入）
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -37,6 +49,7 @@ pub struct RecordingOptions {
     pub mode: RecordingMode,
     pub audio_device: Option<String>,
     pub video_device: Option<String>,
+    pub display: Option<DisplayDevice>,
 }
 
 // 录制保存结果（返回给前端）

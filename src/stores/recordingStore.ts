@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { RecordingMode, RecordingState, Device, RecordingFile } from '../types'
+import type { RecordingMode, RecordingState, Device, DisplayDevice, RecordingFile } from '../types'
 
 interface RecordingStore {
   // 录制状态
@@ -13,6 +13,10 @@ interface RecordingStore {
   videoDevices: Device[]
   selectedAudioDevice: string | null
   selectedVideoDevice: string | null
+
+  // 显示器
+  displays: DisplayDevice[]
+  selectedDisplay: DisplayDevice | null
 
   // 录制文件列表（仅当前会话）
   recordingFiles: RecordingFile[]
@@ -28,6 +32,8 @@ interface RecordingStore {
   setVideoDevices: (devices: Device[]) => void
   selectAudioDevice: (name: string | null) => void
   selectVideoDevice: (name: string | null) => void
+  setDisplays: (displays: DisplayDevice[]) => void
+  selectDisplay: (display: DisplayDevice | null) => void
 
   // 文件列表操作
   addRecordingFile: (file: RecordingFile) => void
@@ -47,6 +53,9 @@ export const useRecordingStore = create<RecordingStore>()((set, get) => ({
   videoDevices: [],
   selectedAudioDevice: null,
   selectedVideoDevice: null,
+
+  displays: [],
+  selectedDisplay: null,
 
   // 录制文件列表（仅当前会话）
   recordingFiles: [],
@@ -89,6 +98,21 @@ export const useRecordingStore = create<RecordingStore>()((set, get) => ({
 
   selectAudioDevice: (name) => set({ selectedAudioDevice: name }),
   selectVideoDevice: (name) => set({ selectedVideoDevice: name }),
+
+  setDisplays: (displays) => {
+    const state = get()
+    // 如果当前选中的显示器不在新列表中，自动选中主显示器或第一个
+    const selectedStillExists = displays.some((d) => d.id === state.selectedDisplay?.id)
+    const primaryDisplay = displays.find((d) => d.isPrimary)
+    set({
+      displays,
+      selectedDisplay: selectedStillExists
+        ? state.selectedDisplay
+        : primaryDisplay ?? displays[0] ?? null,
+    })
+  },
+
+  selectDisplay: (display) => set({ selectedDisplay: display }),
 
   // 文件列表操作
   addRecordingFile: (file) => {

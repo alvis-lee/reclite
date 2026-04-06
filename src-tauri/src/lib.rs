@@ -34,6 +34,7 @@ pub fn run() {
             commands::recording::move_recording_file,
             commands::device::list_audio_devices,
             commands::device::list_video_devices,
+            commands::device::list_displays,
             commands::config::get_log_dir,
             commands::config::set_log_dir,
             commands::config::get_ask_save_location,

@@ -16,11 +16,23 @@ export interface Device {
   id: string
 }
 
+// 显示器信息
+export interface DisplayDevice {
+  id: string
+  name: string
+  x: number
+  y: number
+  width: number
+  height: number
+  isPrimary: boolean
+}
+
 // 录制启动参数
 export interface RecordingOptions {
   mode: RecordingMode
   audioDevice?: string
   videoDevice?: string
+  display?: DisplayDevice
 }
 
 // 录制保存结果

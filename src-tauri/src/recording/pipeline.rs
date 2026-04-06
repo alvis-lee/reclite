@@ -1,5 +1,5 @@
 use std::path::Path;
-use super::types::RecordingMode;
+use super::types::{RecordingMode, DisplayDevice};
 use log::{info, debug};
 
 // FFmpeg 可执行文件名
@@ -10,19 +10,20 @@ pub fn build_args(
     mode: &RecordingMode,
     audio_device: Option<&str>,
     video_device: Option<&str>,
+    display: Option<&DisplayDevice>,
     output: &Path,
 ) -> Result<Vec<String>, String> {
-    info!("[Pipeline] 构建 FFmpeg 参数，模式: {:?}, 音频设备: {:?}, 视频设备: {:?}",
-        mode, audio_device, video_device);
+    info!("[Pipeline] 构建 FFmpeg 参数，模式: {:?}, 音频设备: {:?}, 视频设备: {:?}, 显示器: {:?}",
+        mode, audio_device, video_device, display);
 
     let args = match mode {
         RecordingMode::AudioOnly => build_audio_only(audio_device, output),
-        RecordingMode::ScreenOnly => build_screen_only(output),
+        RecordingMode::ScreenOnly => build_screen_only(display, output),
         RecordingMode::CameraOnly => build_camera_only(video_device, output),
-        RecordingMode::ScreenAudio => build_screen_audio(audio_device, output),
+        RecordingMode::ScreenAudio => build_screen_audio(audio_device, display, output),
         RecordingMode::CameraAudio => build_camera_audio(video_device, audio_device, output),
         RecordingMode::ScreenCameraAudio => {
-            build_pip(video_device, audio_device, output)
+            build_pip(video_device, audio_device, display, output)
         }
     }?;
 
@@ -54,15 +55,29 @@ fn build_audio_only(audio_device: Option<&str>, output: &Path) -> Result<Vec<Str
 }
 
 // 仅录屏：gdigrab 屏幕捕获 → H.264 编码 → .mp4 文件
-fn build_screen_only(output: &Path) -> Result<Vec<String>, String> {
-    info!("[Pipeline] 仅录屏模式");
+fn build_screen_only(display: Option<&DisplayDevice>, output: &Path) -> Result<Vec<String>, String> {
+    info!("[Pipeline] 仅录屏模式，显示器: {:?}", display);
 
-    let args = vec![
+    let mut args = vec![
         FFMPEG.to_string(),
         "-f".to_string(),
         "gdigrab".to_string(),
         "-framerate".to_string(),
         "30".to_string(),
+    ];
+
+    // 如果指定了显示器，添加坐标偏移参数
+    if let Some(disp) = display {
+        info!("[Pipeline] 指定显示器: ({}, {}) {}x{}", disp.x, disp.y, disp.width, disp.height);
+        args.push("-offset_x".to_string());
+        args.push(disp.x.to_string());
+        args.push("-offset_y".to_string());
+        args.push(disp.y.to_string());
+        args.push("-video_size".to_string());
+        args.push(format!("{}x{}", disp.width, disp.height));
+    }
+
+    args.extend(vec![
         "-i".to_string(),
         "desktop".to_string(),
         "-c:v".to_string(),
@@ -75,7 +90,7 @@ fn build_screen_only(output: &Path) -> Result<Vec<String>, String> {
         "+faststart".to_string(),
         "-y".to_string(),
         output.to_string_lossy().to_string(),
-    ];
+    ]);
 
     debug!("[Pipeline] 仅录屏参数: {:?}", args);
     Ok(args)
@@ -117,16 +132,30 @@ fn build_camera_only(video_device: Option<&str>, output: &Path) -> Result<Vec<St
 }
 
 // 录屏 + 录音：gdigrab 屏幕 + dshow 麦克风 → H.264+AAC → .mp4
-fn build_screen_audio(audio_device: Option<&str>, output: &Path) -> Result<Vec<String>, String> {
+fn build_screen_audio(audio_device: Option<&str>, display: Option<&DisplayDevice>, output: &Path) -> Result<Vec<String>, String> {
     let audio = audio_device.ok_or("未指定麦克风设备")?;
-    info!("[Pipeline] 录屏+录音模式，音频设备: {}", audio);
+    info!("[Pipeline] 录屏+录音模式，音频设备: {}, 显示器: {:?}", audio, display);
 
-    let args = vec![
+    let mut args = vec![
         FFMPEG.to_string(),
         "-f".to_string(),
         "gdigrab".to_string(),
         "-framerate".to_string(),
         "30".to_string(),
+    ];
+
+    // 如果指定了显示器，添加坐标偏移参数
+    if let Some(disp) = display {
+        info!("[Pipeline] 指定显示器: ({}, {}) {}x{}", disp.x, disp.y, disp.width, disp.height);
+        args.push("-offset_x".to_string());
+        args.push(disp.x.to_string());
+        args.push("-offset_y".to_string());
+        args.push(disp.y.to_string());
+        args.push("-video_size".to_string());
+        args.push(format!("{}x{}", disp.width, disp.height));
+    }
+
+    args.extend(vec![
         "-i".to_string(),
         "desktop".to_string(),
         "-f".to_string(),
@@ -145,7 +174,7 @@ fn build_screen_audio(audio_device: Option<&str>, output: &Path) -> Result<Vec<S
         "aac".to_string(),
         "-y".to_string(),
         output.to_string_lossy().to_string(),
-    ];
+    ]);
 
     debug!("[Pipeline] 录屏+录音参数: {:?}", args);
     Ok(args)
@@ -195,23 +224,38 @@ fn build_camera_audio(
 fn build_pip(
     video_device: Option<&str>,
     audio_device: Option<&str>,
+    display: Option<&DisplayDevice>,
     output: &Path,
 ) -> Result<Vec<String>, String> {
     let camera = video_device.ok_or("未指定摄像头设备")?;
     let audio = audio_device.ok_or("未指定麦克风设备")?;
-    info!("[Pipeline] PIP模式(录屏+摄像头+录音)，摄像头: {}, 音频: {}", camera, audio);
+    info!("[Pipeline] PIP模式(录屏+摄像头+录音)，摄像头: {}, 音频: {}, 显示器: {:?}", camera, audio, display);
 
     // overlay 滤镜：摄像头画面缩放至 20%，叠加在屏幕画面右下角
     let filter = format!(
         "[1:v]scale=iw*0.2:-1[cam];[0:v][cam]overlay=W-w-10:H-h-10"
     );
 
-    let args = vec![
+    let mut args = vec![
         FFMPEG.to_string(),
         "-f".to_string(),
         "gdigrab".to_string(),
         "-framerate".to_string(),
         "30".to_string(),
+    ];
+
+    // 如果指定了显示器，添加坐标偏移参数
+    if let Some(disp) = display {
+        info!("[Pipeline] 指定显示器: ({}, {}) {}x{}", disp.x, disp.y, disp.width, disp.height);
+        args.push("-offset_x".to_string());
+        args.push(disp.x.to_string());
+        args.push("-offset_y".to_string());
+        args.push(disp.y.to_string());
+        args.push("-video_size".to_string());
+        args.push(format!("{}x{}", disp.width, disp.height));
+    }
+
+    args.extend(vec![
         "-i".to_string(),
         "desktop".to_string(),
         "-f".to_string(),
@@ -238,7 +282,7 @@ fn build_pip(
         "aac".to_string(),
         "-y".to_string(),
         output.to_string_lossy().to_string(),
-    ];
+    ]);
 
     debug!("[Pipeline] PIP模式参数: {:?}", args);
     Ok(args)

@@ -88,6 +88,7 @@ export function useRecordingActions() {
   const currentMode = useRecordingStore((s) => s.currentMode)
   const selectedAudioDevice = useRecordingStore((s) => s.selectedAudioDevice)
   const selectedVideoDevice = useRecordingStore((s) => s.selectedVideoDevice)
+  const selectedDisplay = useRecordingStore((s) => s.selectedDisplay)
 
   const start = async () => {
     console.log('[useRecordingActions] 开始录制，模式:', currentMode)
@@ -106,6 +107,7 @@ export function useRecordingActions() {
           mode: currentMode,
           audioDevice: selectedAudioDevice,
           videoDevice: selectedVideoDevice,
+          display: selectedDisplay,
         },
       })
       console.log('[useRecordingActions] start_recording 调用成功')

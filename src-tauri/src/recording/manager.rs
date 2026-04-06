@@ -76,6 +76,7 @@ impl RecordingManager {
             &options.mode,
             options.audio_device.as_deref(),
             options.video_device.as_deref(),
+            options.display.as_ref(),
             &output,
         )?;
         info!("[RecordingManager] FFmpeg 参数构建完成，共 {} 个参数", args.len());
