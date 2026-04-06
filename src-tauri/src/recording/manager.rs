@@ -51,9 +51,9 @@ impl RecordingManager {
         app: &AppHandle,
         options: RecordingOptions,
     ) -> Result<(), String> {
-        info!("[RecordingManager] 开始录制请求，模式: {:?}, 音频设备: {:?}, 视频设备: {:?}", 
+        info!("[RecordingManager] 开始录制请求，模式: {:?}, 音频设备: {:?}, 视频设备: {:?}",
             options.mode, options.audio_device, options.video_device);
-        
+
         // 前置检查：状态必须是 Idle
         if self.state != RecordingState::Idle {
             let err_msg = format!("当前状态无法开始录制: {:?}", self.state);
@@ -82,7 +82,7 @@ impl RecordingManager {
 
         // 创建并启动 FFmpeg 进程
         let mut ffmpeg = FFmpegProcess::new(output);
-        ffmpeg.spawn(args).await?;
+        ffmpeg.spawn(args)?;
 
         self.ffmpeg = Some(ffmpeg);
         self.mode = Some(options.mode.clone());
@@ -105,7 +105,7 @@ impl RecordingManager {
     /// 暂停录制
     pub async fn pause(&mut self, app: &AppHandle) -> Result<(), String> {
         info!("[RecordingManager] 暂停录制请求，当前状态: {:?}", self.state);
-        
+
         if self.state != RecordingState::Recording {
             let err_msg = "当前状态无法暂停".to_string();
             error!("[RecordingManager] {} (当前状态: {:?})", err_msg, self.state);
@@ -121,7 +121,7 @@ impl RecordingManager {
 
         self.state = RecordingState::Paused;
         info!("[RecordingManager] 录制已暂停");
-        
+
         let _ = app.emit("recording:state_changed", serde_json::json!({
             "state": "paused"
         }));
@@ -132,7 +132,7 @@ impl RecordingManager {
     /// 恢复录制
     pub async fn resume(&mut self, app: &AppHandle) -> Result<(), String> {
         info!("[RecordingManager] 恢复录制请求，当前状态: {:?}", self.state);
-        
+
         if self.state != RecordingState::Paused {
             let err_msg = "当前状态无法恢复".to_string();
             error!("[RecordingManager] {} (当前状态: {:?})", err_msg, self.state);
@@ -149,7 +149,7 @@ impl RecordingManager {
 
         self.state = RecordingState::Recording;
         info!("[RecordingManager] 录制已恢复");
-        
+
         let _ = app.emit("recording:state_changed", serde_json::json!({
             "state": "recording"
         }));
@@ -160,7 +160,7 @@ impl RecordingManager {
     /// 停止录制
     pub async fn stop(&mut self, app: &AppHandle) -> Result<RecordingResult, String> {
         info!("[RecordingManager] 停止录制请求，当前状态: {:?}", self.state);
-        
+
         if self.state != RecordingState::Recording && self.state != RecordingState::Paused {
             let err_msg = "当前状态无法停止".to_string();
             error!("[RecordingManager] {} (当前状态: {:?})", err_msg, self.state);
@@ -169,7 +169,7 @@ impl RecordingManager {
 
         self.state = RecordingState::Saving;
         info!("[RecordingManager] 状态变更为: Saving");
-        
+
         let _ = app.emit("recording:state_changed", serde_json::json!({
             "state": "saving"
         }));
@@ -180,18 +180,18 @@ impl RecordingManager {
         // 停止 FFmpeg 进程
         if let Some(mut ffmpeg) = self.ffmpeg.take() {
             info!("[RecordingManager] 正在停止 FFmpeg 进程...");
-            ffmpeg.stop().await?;
-            
+            ffmpeg.stop()?;
+
             let output_path = ffmpeg.output_path().clone();
             let filename = output_path
                 .file_name()
                 .map(|f| f.to_string_lossy().to_string())
                 .unwrap_or_default();
-            
+
             info!("[RecordingManager] 录制文件: {:?}", output_path);
-            
+
             let size = file_manager::get_file_size(&output_path)?;
-            info!("[RecordingManager] 文件大小: {} bytes ({:.2} MB)", 
+            info!("[RecordingManager] 文件大小: {} bytes ({:.2} MB)",
                 size, size as f64 / 1024.0 / 1024.0);
 
             let result = RecordingResult {
@@ -204,7 +204,7 @@ impl RecordingManager {
             self.mode = None;
 
             info!("[RecordingManager] 录制完成，状态重置为: Idle");
-            
+
             // 通知前端
             let _ = app.emit("recording:saved", &result);
             let _ = app.emit("recording:state_changed", serde_json::json!({
@@ -223,7 +223,7 @@ impl RecordingManager {
     fn start_tick_task(&mut self, app: &AppHandle) {
         let app_clone = app.clone();
         let already_elapsed = self.accumulated_elapsed;
-        
+
         debug!("[RecordingManager] 启动 tick 任务，已累积时间: {}s", already_elapsed);
 
         let tick_handle = tokio::spawn(async move {

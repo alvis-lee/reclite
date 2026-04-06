@@ -86,6 +86,7 @@ export function useRecordingActions() {
   const start = async () => {
     console.log('[useRecordingActions] 调用 start_recording，模式:', currentMode,
       '音频设备:', selectedAudioDevice, '视频设备:', selectedVideoDevice)
+
     try {
       await invoke('start_recording', {
         options: {

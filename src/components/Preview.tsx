@@ -45,45 +45,15 @@ function ScreenPreview({ isRecording }: { isRecording: boolean }) {
 
 // 摄像头预览
 function CameraPreview({ isRecording }: { isRecording: boolean }) {
-  const videoRef = useRef<HTMLVideoElement>(null)
-
-  useEffect(() => {
-    let stream: MediaStream | null = null
-
-    async function startPreview() {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true })
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream
-        }
-      } catch {
-        // 无摄像头权限或设备不可用，使用占位显示
-      }
-    }
-
-    startPreview()
-    return () => {
-      stream?.getTracks().forEach((t) => t.stop())
-    }
-  }, [])
-
+  // TODO: 暂时禁用预览，测试录制
   return (
     <div className="flex flex-col items-center justify-center h-full">
-      <video
-        ref={videoRef}
-        autoPlay
-        playsInline
-        muted
-        className="max-h-full max-w-full rounded object-contain bg-gray-800"
-      />
-      {!videoRef.current?.srcObject && (
-        <div className="flex flex-col items-center gap-3 absolute">
-          <Video className="w-16 h-16 text-purple-400" />
-          <span className="text-sm text-gray-500">
-            {isRecording ? '正在录制摄像头...' : '准备录制摄像头'}
-          </span>
-        </div>
-      )}
+      <div className="flex flex-col items-center gap-3">
+        <Video className="w-16 h-16 text-purple-400" />
+        <span className="text-sm text-gray-500">
+          {isRecording ? '正在录制摄像头...' : '准备录制摄像头'}
+        </span>
+      </div>
     </div>
   )
 }
