@@ -32,7 +32,7 @@ interface RecordingStore {
   // 文件列表操作
   addRecordingFile: (file: RecordingFile) => void
   removeRecordingFile: (id: string) => void
-  renameRecordingFile: (id: string, newName: string) => void
+  renameRecordingFile: (id: string, newName: string, newPath: string) => void
   setCurrentPlayingFile: (file: RecordingFile | null) => void
   setIsPlaying: (playing: boolean) => void
 }
@@ -106,11 +106,15 @@ export const useRecordingStore = create<RecordingStore>()((set, get) => ({
     }))
   },
 
-  renameRecordingFile: (id, newName) => {
+  renameRecordingFile: (id, newName, newPath) => {
     set((state) => ({
       recordingFiles: state.recordingFiles.map((f) =>
-        f.id === id ? { ...f, fileName: newName } : f
+        f.id === id ? { ...f, fileName: newName, filePath: newPath } : f
       ),
+      currentPlayingFile:
+        state.currentPlayingFile?.id === id
+          ? { ...state.currentPlayingFile, fileName: newName, filePath: newPath }
+          : state.currentPlayingFile,
     }))
   },
 

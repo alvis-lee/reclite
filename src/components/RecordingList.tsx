@@ -66,11 +66,7 @@ export function RecordingList() {
         path: file.filePath,
         newName: newFileName,
       })
-      renameRecordingFile(file.id, newFileName)
-      const updatedFile = { ...file, filePath: newPath, fileName: newFileName }
-      if (currentPlayingFile?.id === file.id) {
-        setCurrentPlayingFile(updatedFile)
-      }
+      renameRecordingFile(file.id, newFileName, newPath)
     } catch (error) {
       console.error('[RecordingList] 重命名文件失败:', error)
       alert('重命名文件失败')
