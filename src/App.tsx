@@ -62,7 +62,7 @@ export default function App() {
       <div className="flex-1 flex overflow-hidden">
         <div className="flex-1 flex flex-col min-w-0">
           <div className="flex-1 min-h-0">
-            <Preview mode={currentMode} isRecording={isRecording} onStopRecording={handleStopRecording} />
+            <Preview mode={currentMode} isRecording={isRecording} onStopRecording={handleStopRecording} audioDeviceId={selectedAudioDevice} />
           </div>
 
           {isAudioMode && (

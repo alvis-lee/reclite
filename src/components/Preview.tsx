@@ -8,6 +8,7 @@ interface PreviewProps {
   mode: RecordingMode
   isRecording: boolean
   onStopRecording?: (path: string, size: number) => void
+  audioDeviceId?: string | null
 }
 
 function AudioLevelVisualizer({ isRecording }: { isRecording: boolean }) {
@@ -43,9 +44,10 @@ function ScreenPreview({ isRecording }: { isRecording: boolean }) {
   )
 }
 
-function CameraPreview({ isRecording, onStopRecording }: { 
+function CameraPreview({ isRecording, onStopRecording, audioDeviceId }: {
   isRecording: boolean
-  onStopRecording?: (path: string, size: number) => void 
+  onStopRecording?: (path: string, size: number) => void
+  audioDeviceId?: string | null
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -70,14 +72,30 @@ function CameraPreview({ isRecording, onStopRecording }: {
 
   const startPreview = useCallback(async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      let audioConstraints: MediaTrackConstraints | boolean = false
+
+      if (audioDeviceId) {
+        const devices = await navigator.mediaDevices.enumerateDevices()
+        const audioDevice = devices.find(
+          (d) => d.kind === 'audioinput' && d.label === audioDeviceId
+        )
+        if (audioDevice) {
+          audioConstraints = { deviceId: { exact: audioDevice.deviceId } }
+        } else {
+          console.warn('[CameraPreview] 未找到匹配的音频设备，使用默认设备')
+          audioConstraints = true
+        }
+      }
+
+      const constraints: MediaStreamConstraints = {
         video: {
           width: { ideal: 1280 },
           height: { ideal: 720 },
           frameRate: { ideal: 30 },
         },
-        audio: false,
-      })
+        audio: audioConstraints,
+      }
+      const stream = await navigator.mediaDevices.getUserMedia(constraints)
       streamRef.current = stream
       if (videoRef.current) {
         videoRef.current.srcObject = stream
@@ -87,7 +105,7 @@ function CameraPreview({ isRecording, onStopRecording }: {
       console.error('[CameraPreview] 获取摄像头失败:', e)
       setError('无法访问摄像头')
     }
-  }, [])
+  }, [audioDeviceId])
 
   const stopPreview = useCallback(() => {
     if (streamRef.current) {
@@ -135,7 +153,7 @@ function CameraPreview({ isRecording, onStopRecording }: {
   )
 }
 
-export default function Preview({ mode, isRecording, onStopRecording }: PreviewProps) {
+export default function Preview({ mode, isRecording, onStopRecording, audioDeviceId }: PreviewProps) {
   const config = MODE_CONFIG[mode]
 
   return (
@@ -144,11 +162,11 @@ export default function Preview({ mode, isRecording, onStopRecording }: PreviewP
         <div className="relative w-full h-full flex items-center justify-center">
           <ScreenPreview isRecording={isRecording} />
           <div className="absolute bottom-3 right-3 w-32 h-24 rounded border-2 border-cyan-400/50 overflow-hidden bg-surface">
-            <CameraPreview isRecording={isRecording} />
+            <CameraPreview isRecording={isRecording} audioDeviceId={audioDeviceId} />
           </div>
         </div>
       ) : config.camera ? (
-        <CameraPreview isRecording={isRecording} onStopRecording={onStopRecording} />
+        <CameraPreview isRecording={isRecording} onStopRecording={onStopRecording} audioDeviceId={audioDeviceId} />
       ) : config.screen ? (
         <ScreenPreview isRecording={isRecording} />
       ) : (

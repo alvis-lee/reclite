@@ -9,7 +9,7 @@ import { MODE_CONFIG } from '../types'
 
 function isFrontendRecordingMode(mode: RecordingMode): boolean {
   const config = MODE_CONFIG[mode]
-  return config.camera && !config.screen && !config.audio
+  return config.camera && !config.screen
 }
 
 // 在 App 根组件调用，注册后端事件监听器
