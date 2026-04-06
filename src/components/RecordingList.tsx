@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { useRecordingStore } from '../stores/recordingStore'
-import { AudioPlayer } from './AudioPlayer'
+import { MediaPlayer } from './MediaPlayer'
 import type { RecordingFile } from '../types'
 
 export function RecordingList() {
@@ -95,7 +95,7 @@ export function RecordingList() {
 
   return (
     <div className="space-y-4">
-      <AudioPlayer file={currentPlayingFile} />
+      <MediaPlayer file={currentPlayingFile} />
 
       <div className="bg-surface rounded-lg border border-border overflow-hidden">
         <div className="px-4 py-2 bg-base border-b border-border text-sm font-medium text-text/80">

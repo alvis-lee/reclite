@@ -1,14 +1,15 @@
 import { useRef, useEffect, useState } from 'react'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { useRecordingStore } from '../stores/recordingStore'
+import { MODE_CONFIG } from '../types'
 import type { RecordingFile } from '../types'
 
-interface AudioPlayerProps {
+interface MediaPlayerProps {
   file: RecordingFile | null
 }
 
-export function AudioPlayer({ file }: AudioPlayerProps) {
-  const audioRef = useRef<HTMLAudioElement>(null)
+export function MediaPlayer({ file }: MediaPlayerProps) {
+  const mediaRef = useRef<HTMLVideoElement>(null)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const [isReady, setIsReady] = useState(false)
@@ -17,6 +18,8 @@ export function AudioPlayer({ file }: AudioPlayerProps) {
   const setIsPlaying = useRecordingStore((s) => s.setIsPlaying)
   const currentPlayingFile = useRecordingStore((s) => s.currentPlayingFile)
 
+  const hasVideo = file ? (MODE_CONFIG[file.mode].screen || MODE_CONFIG[file.mode].camera) : false
+
   useEffect(() => {
     setCurrentTime(0)
     setDuration(0)
@@ -24,16 +27,16 @@ export function AudioPlayer({ file }: AudioPlayerProps) {
   }, [file?.id])
 
   useEffect(() => {
-    const audio = audioRef.current
-    if (!audio || !file) return
+    const media = mediaRef.current
+    if (!media || !file) return
 
     if (isPlaying && currentPlayingFile?.id === file.id) {
-      audio.play().catch((e) => {
-        console.error('[AudioPlayer] 播放失败:', e)
+      media.play().catch((e) => {
+        console.error('[MediaPlayer] 播放失败:', e)
         setIsPlaying(false)
       })
     } else {
-      audio.pause()
+      media.pause()
     }
   }, [isPlaying, file?.id, currentPlayingFile?.id, setIsPlaying])
 
@@ -68,8 +71,8 @@ export function AudioPlayer({ file }: AudioPlayerProps) {
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const time = parseFloat(e.target.value)
-    if (audioRef.current) {
-      audioRef.current.currentTime = time
+    if (mediaRef.current) {
+      mediaRef.current.currentTime = time
       setCurrentTime(time)
     }
   }
@@ -77,40 +80,74 @@ export function AudioPlayer({ file }: AudioPlayerProps) {
   const isCurrentFile = currentPlayingFile?.id === file.id
   const showPlaying = isCurrentFile && isPlaying
 
-  const audioSrc = file ? convertFileSrc(file.filePath) : null
+  const mediaSrc = file ? convertFileSrc(file.filePath) : null
 
   return (
     <div className="bg-surface rounded-lg p-4">
-      <audio
-        ref={audioRef}
-        src={audioSrc || undefined}
-        onLoadedMetadata={() => {
-          setDuration(audioRef.current?.duration || 0)
-          setIsReady(true)
-        }}
-        onTimeUpdate={() => {
-          setCurrentTime(audioRef.current?.currentTime || 0)
-        }}
-        onEnded={() => {
-          setIsPlaying(false)
-          setCurrentTime(0)
-        }}
-        onError={(e) => {
-          const audio = audioRef.current
-          const errorInfo = audio?.error
-          const errorDetails: Record<string, unknown> = {
-            src: audio?.src,
-            networkState: audio?.networkState,
-            readyState: audio?.readyState,
-          }
-          if (errorInfo) {
-            errorDetails.errorCode = errorInfo.code
-            errorDetails.errorMessage = errorInfo.message
-          }
-          console.error('[AudioPlayer] 音频加载失败:', JSON.stringify(errorDetails))
-          setIsReady(false)
-        }}
-      />
+      {hasVideo ? (
+        <video
+          ref={mediaRef}
+          src={mediaSrc || undefined}
+          className="w-full rounded-lg mb-3 bg-black"
+          onLoadedMetadata={() => {
+            setDuration(mediaRef.current?.duration || 0)
+            setIsReady(true)
+          }}
+          onTimeUpdate={() => {
+            setCurrentTime(mediaRef.current?.currentTime || 0)
+          }}
+          onEnded={() => {
+            setIsPlaying(false)
+            setCurrentTime(0)
+          }}
+          onError={() => {
+            const media = mediaRef.current
+            const errorInfo = media?.error
+            const errorDetails: Record<string, unknown> = {
+              src: media?.src,
+              networkState: media?.networkState,
+              readyState: media?.readyState,
+            }
+            if (errorInfo) {
+              errorDetails.errorCode = errorInfo.code
+              errorDetails.errorMessage = errorInfo.message
+            }
+            console.error('[MediaPlayer] 视频加载失败:', JSON.stringify(errorDetails))
+            setIsReady(false)
+          }}
+        />
+      ) : (
+        <audio
+          ref={mediaRef as React.RefObject<HTMLAudioElement>}
+          src={mediaSrc || undefined}
+          onLoadedMetadata={() => {
+            setDuration(mediaRef.current?.duration || 0)
+            setIsReady(true)
+          }}
+          onTimeUpdate={() => {
+            setCurrentTime(mediaRef.current?.currentTime || 0)
+          }}
+          onEnded={() => {
+            setIsPlaying(false)
+            setCurrentTime(0)
+          }}
+          onError={() => {
+            const media = mediaRef.current
+            const errorInfo = media?.error
+            const errorDetails: Record<string, unknown> = {
+              src: media?.src,
+              networkState: media?.networkState,
+              readyState: media?.readyState,
+            }
+            if (errorInfo) {
+              errorDetails.errorCode = errorInfo.code
+              errorDetails.errorMessage = errorInfo.message
+            }
+            console.error('[MediaPlayer] 音频加载失败:', JSON.stringify(errorDetails))
+            setIsReady(false)
+          }}
+        />
+      )}
 
       <div className="flex items-center gap-3 mb-3">
         <button
