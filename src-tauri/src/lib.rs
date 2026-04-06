@@ -86,11 +86,17 @@ pub fn run() {
                     .level(log::LevelFilter::Info)
                     .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
                     .format(|out, message, record| {
+                        // webview 日志统一使用 frontend 作为 target
+                        let target = if record.target().starts_with("webview:") {
+                            "frontend"
+                        } else {
+                            record.target()
+                        };
                         out.finish(format_args!(
                             "[{}][{}][{}] {}",
                             chrono::Local::now().format("%H:%M:%S%.3f"),
                             record.level(),
-                            record.target(),
+                            target,
                             message
                         ))
                     })
