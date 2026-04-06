@@ -6,7 +6,6 @@ import { MODE_CONFIG } from './types'
 import ModeTabs from './components/ModeTabs'
 import Preview from './components/Preview'
 import DeviceSelector from './components/DeviceSelector'
-import DisplaySelector from './components/DisplaySelector'
 import Controls from './components/Controls'
 import Settings from './components/Settings'
 import { AudioVisualizer } from './components/AudioVisualizer'
@@ -24,9 +23,6 @@ export default function App() {
   const selectedVideoDevice = useRecordingStore((s) => s.selectedVideoDevice)
   const selectAudioDevice = useRecordingStore((s) => s.selectAudioDevice)
   const selectVideoDevice = useRecordingStore((s) => s.selectVideoDevice)
-  const displays = useRecordingStore((s) => s.displays)
-  const selectedDisplay = useRecordingStore((s) => s.selectedDisplay)
-  const selectDisplay = useRecordingStore((s) => s.selectDisplay)
   const isSettingsOpen = useSettingsStore((s) => s.isSettingsOpen)
   const addRecordingFile = useRecordingStore((s) => s.addRecordingFile)
   const setLastSaveResult = useRecordingStore((s) => s.setLastSaveResult)
@@ -75,15 +71,8 @@ export default function App() {
             </div>
           )}
 
-          {(config.audio || config.camera || config.screen) && !isRecording && (
+          {(config.audio || config.camera) && !isRecording && (
             <div className="flex gap-4 px-4 py-2 bg-surface flex-wrap">
-              {config.screen && displays.length > 1 && (
-                <DisplaySelector
-                  displays={displays}
-                  selected={selectedDisplay}
-                  onChange={selectDisplay}
-                />
-              )}
               {config.audio && (
                 <DeviceSelector
                   label="麦克风"

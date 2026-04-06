@@ -9,7 +9,8 @@ import { MODE_CONFIG } from '../types'
 
 function isFrontendRecordingMode(mode: RecordingMode): boolean {
   const config = MODE_CONFIG[mode]
-  return config.camera && !config.screen
+  // 所有包含屏幕或摄像头的模式都使用前端录制
+  return config.screen || config.camera
 }
 
 // 在 App 根组件调用，注册后端事件监听器
@@ -88,26 +89,24 @@ export function useRecordingActions() {
   const currentMode = useRecordingStore((s) => s.currentMode)
   const selectedAudioDevice = useRecordingStore((s) => s.selectedAudioDevice)
   const selectedVideoDevice = useRecordingStore((s) => s.selectedVideoDevice)
-  const selectedDisplay = useRecordingStore((s) => s.selectedDisplay)
 
   const start = async () => {
     console.log('[useRecordingActions] 开始录制，模式:', currentMode)
 
-    // 摄像头模式使用前端录制（Preview 组件处理）
+    // 屏幕和摄像头模式使用前端录制（Preview 组件处理）
     if (isFrontendRecordingMode(currentMode)) {
-      console.log('[useRecordingActions] 使用前端录制（摄像头模式）')
+      console.log('[useRecordingActions] 使用前端录制')
       useRecordingStore.getState().setRecordingState('recording')
       return
     }
 
-    // 其他模式使用后端 FFmpeg
+    // 仅录音模式使用后端 FFmpeg
     try {
       await invoke('start_recording', {
         options: {
           mode: currentMode,
           audioDevice: selectedAudioDevice,
           videoDevice: selectedVideoDevice,
-          display: selectedDisplay,
         },
       })
       console.log('[useRecordingActions] start_recording 调用成功')
@@ -142,14 +141,14 @@ export function useRecordingActions() {
   const stop = async () => {
     console.log('[useRecordingActions] 停止录制，模式:', currentMode)
 
-    // 摄像头模式使用前端录制（Preview 组件处理）
+    // 屏幕和摄像头模式使用前端录制（Preview 组件处理）
     if (isFrontendRecordingMode(currentMode)) {
-      console.log('[useRecordingActions] 使用前端停止（摄像头模式）')
+      console.log('[useRecordingActions] 使用前端停止')
       useRecordingStore.getState().setRecordingState('saving')
       return
     }
 
-    // 其他模式使用后端 FFmpeg
+    // 仅录音模式使用后端 FFmpeg
     try {
       useRecordingStore.getState().setRecordingState('saving')
       const result = await invoke<RecordingResult>('stop_recording')
