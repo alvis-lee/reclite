@@ -13,19 +13,19 @@ interface PreviewProps {
 function AudioLevelVisualizer({ isRecording }: { isRecording: boolean }) {
   return (
     <div className="flex flex-col items-center justify-center h-full gap-3">
-      <Mic className="w-16 h-16 text-blue-400" />
+      <Mic className="w-16 h-16 text-cyan-400" />
       <div className="flex items-end gap-1 h-12">
         {[3, 5, 8, 5, 3, 6, 4, 7, 3, 5].map((h, i) => (
           <div
             key={i}
             className={`w-2 rounded-full transition-all ${
-              isRecording ? 'bg-blue-400 animate-pulse' : 'bg-gray-600'
+              isRecording ? 'bg-cyan-400 animate-pulse' : 'bg-border'
             }`}
             style={{ height: `${h * 4}px` }}
           />
         ))}
       </div>
-      <span className="text-sm text-gray-500">
+      <span className="text-sm text-text/40">
         {isRecording ? '正在录音...' : '点击"开始录制"以开始'}
       </span>
     </div>
@@ -36,7 +36,7 @@ function ScreenPreview({ isRecording }: { isRecording: boolean }) {
   return (
     <div className="flex flex-col items-center justify-center h-full gap-3">
       <Monitor className="w-16 h-16 text-green-400" />
-      <span className="text-sm text-gray-500">
+      <span className="text-sm text-text/40">
         {isRecording ? '正在录屏...' : '准备录制屏幕'}
       </span>
     </div>
@@ -128,7 +128,7 @@ function CameraPreview({ isRecording, onStopRecording }: {
           autoPlay
           playsInline
           muted
-          className="max-h-full max-w-full rounded object-contain bg-gray-800"
+          className="max-h-full max-w-full rounded object-contain bg-surface"
         />
       )}
     </div>
@@ -139,11 +139,11 @@ export default function Preview({ mode, isRecording, onStopRecording }: PreviewP
   const config = MODE_CONFIG[mode]
 
   return (
-    <div className="flex-1 flex items-center justify-center bg-gray-900/50 rounded-lg m-3 min-h-[280px] relative overflow-hidden">
+    <div className="flex-1 flex items-center justify-center bg-base/50 rounded-lg m-3 min-h-[280px] relative overflow-hidden">
       {config.screen && config.camera ? (
         <div className="relative w-full h-full flex items-center justify-center">
           <ScreenPreview isRecording={isRecording} />
-          <div className="absolute bottom-3 right-3 w-32 h-24 rounded border-2 border-blue-400/50 overflow-hidden bg-gray-800">
+          <div className="absolute bottom-3 right-3 w-32 h-24 rounded border-2 border-cyan-400/50 overflow-hidden bg-surface">
             <CameraPreview isRecording={isRecording} />
           </div>
         </div>

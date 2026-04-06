@@ -12,7 +12,6 @@ import { AudioVisualizer } from './components/AudioVisualizer'
 import { RecordingList } from './components/RecordingList'
 
 export default function App() {
-  // 初始化设备枚举和后端事件监听
   useDevices()
   useRecordingEvents()
 
@@ -53,34 +52,27 @@ export default function App() {
     }
     addRecordingFile(newFile)
 
-    // 重置计时器
     setElapsedTime(0)
   }
 
   return (
-    <div className="h-screen flex flex-col bg-gray-900 text-white relative select-none overflow-hidden">
-      {/* 顶部：模式标签 */}
+    <div className="h-screen flex flex-col bg-base text-text relative select-none overflow-hidden">
       <ModeTabs />
 
-      {/* 中间内容区 */}
       <div className="flex-1 flex overflow-hidden">
-        {/* 左侧：预览和控制 */}
         <div className="flex-1 flex flex-col min-w-0">
-          {/* 预览区域 */}
           <div className="flex-1 min-h-0">
             <Preview mode={currentMode} isRecording={isRecording} onStopRecording={handleStopRecording} />
           </div>
 
-          {/* 音频可视化（仅录音模式） */}
           {isAudioMode && (
-            <div className="bg-gray-800 border-t border-gray-700">
+            <div className="bg-surface border-t border-border">
               <AudioVisualizer isRecording={isRecording} />
             </div>
           )}
 
-          {/* 设备选择 */}
           {(config.audio || config.camera) && !isRecording && (
-            <div className="flex gap-4 px-4 py-2 bg-gray-800">
+            <div className="flex gap-4 px-4 py-2 bg-surface">
               {config.audio && (
                 <DeviceSelector
                   label="麦克风"
@@ -100,14 +92,12 @@ export default function App() {
             </div>
           )}
 
-          {/* 底部：控制栏 */}
           <Controls />
         </div>
 
-        {/* 右侧：录制文件列表 */}
-        <div className="w-80 bg-gray-800 border-l border-gray-700 flex flex-col">
-          <div className="px-4 py-3 border-b border-gray-700">
-            <h2 className="text-sm font-medium text-gray-200">录制文件</h2>
+        <div className="w-80 bg-surface border-l border-border flex flex-col">
+          <div className="px-4 py-3 border-b border-border">
+            <h2 className="text-sm font-medium text-text/80">录制文件</h2>
           </div>
           <div className="flex-1 overflow-y-auto p-4">
             <RecordingList />
@@ -115,7 +105,6 @@ export default function App() {
         </div>
       </div>
 
-      {/* 设置面板覆盖层 */}
       {isSettingsOpen && <Settings />}
     </div>
   )

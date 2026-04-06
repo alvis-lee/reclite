@@ -17,14 +17,12 @@ export function AudioPlayer({ file }: AudioPlayerProps) {
   const setIsPlaying = useRecordingStore((s) => s.setIsPlaying)
   const currentPlayingFile = useRecordingStore((s) => s.currentPlayingFile)
 
-  // 当 file 变化时，重置状态
   useEffect(() => {
     setCurrentTime(0)
     setDuration(0)
     setIsReady(false)
   }, [file?.id])
 
-  // 控制播放/暂停
   useEffect(() => {
     const audio = audioRef.current
     if (!audio || !file) return
@@ -41,7 +39,7 @@ export function AudioPlayer({ file }: AudioPlayerProps) {
 
   if (!file) {
     return (
-      <div className="bg-gray-50 rounded-lg p-4 text-center text-gray-400 text-sm">
+      <div className="bg-surface rounded-lg p-4 text-center text-text/60 text-sm">
         选择文件进行播放
       </div>
     )
@@ -61,11 +59,9 @@ export function AudioPlayer({ file }: AudioPlayerProps) {
 
   const handlePlayPause = () => {
     if (currentPlayingFile?.id !== file.id) {
-      // 切换到新文件
       useRecordingStore.getState().setCurrentPlayingFile(file)
       setIsPlaying(true)
     } else {
-      // 切换播放状态
       setIsPlaying(!isPlaying)
     }
   }
@@ -81,11 +77,10 @@ export function AudioPlayer({ file }: AudioPlayerProps) {
   const isCurrentFile = currentPlayingFile?.id === file.id
   const showPlaying = isCurrentFile && isPlaying
 
-  // 使用 Tauri 的 convertFileSrc 转换文件路径
   const audioSrc = file ? convertFileSrc(file.filePath) : null
 
   return (
-    <div className="bg-gray-50 rounded-lg p-4">
+    <div className="bg-surface rounded-lg p-4">
       <audio
         ref={audioRef}
         src={audioSrc || undefined}
@@ -103,7 +98,6 @@ export function AudioPlayer({ file }: AudioPlayerProps) {
         onError={(e) => {
           const audio = audioRef.current
           const errorInfo = audio?.error
-          // 手动构建错误信息对象，确保可以序列化
           const errorDetails: Record<string, unknown> = {
             src: audio?.src,
             networkState: audio?.networkState,
@@ -124,8 +118,8 @@ export function AudioPlayer({ file }: AudioPlayerProps) {
           disabled={!isReady}
           className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
             showPlaying
-              ? 'bg-blue-500 text-white'
-              : 'bg-blue-100 text-blue-600 hover:bg-blue-200'
+              ? 'bg-cyan-500 text-white'
+              : 'bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30'
           } disabled:opacity-50 disabled:cursor-not-allowed`}
         >
           {showPlaying ? (
@@ -141,10 +135,10 @@ export function AudioPlayer({ file }: AudioPlayerProps) {
         </button>
 
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-medium text-gray-800 truncate">
+          <div className="text-sm font-medium text-text truncate">
             {file.fileName}
           </div>
-          <div className="text-xs text-gray-500">
+          <div className="text-xs text-text/60">
             {formatFileSize(file.size)} · {formatTime(file.duration)}
           </div>
         </div>
@@ -152,7 +146,7 @@ export function AudioPlayer({ file }: AudioPlayerProps) {
 
       {isReady && (
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500 w-10 text-right">
+          <span className="text-xs text-text/60 w-10 text-right">
             {formatTime(currentTime)}
           </span>
           <input
@@ -161,16 +155,16 @@ export function AudioPlayer({ file }: AudioPlayerProps) {
             max={duration || 1}
             value={currentTime}
             onChange={handleSeek}
-            className="flex-1 h-1 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-500"
+            className="flex-1 h-1 bg-border rounded-lg appearance-none cursor-pointer accent-cyan-500"
           />
-          <span className="text-xs text-gray-500 w-10">
+          <span className="text-xs text-text/60 w-10">
             {formatTime(duration)}
           </span>
         </div>
       )}
 
       {!isReady && (
-        <div className="text-center text-xs text-gray-400 py-2">
+        <div className="text-center text-xs text-text/40 py-2">
           加载中...
         </div>
       )}

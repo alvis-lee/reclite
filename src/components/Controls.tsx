@@ -11,8 +11,7 @@ export default function Controls() {
   const { start, pause, resume, stop } = useRecordingActions()
 
   return (
-    <div className="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-t border-gray-700">
-      {/* 左侧：录制控制按钮 */}
+    <div className="flex items-center justify-between px-4 py-3 bg-surface/50 border-t border-border">
       <div className="flex items-center gap-2">
         {recordingState === 'idle' && (
           <button
@@ -35,7 +34,7 @@ export default function Controls() {
             </button>
             <button
               onClick={stop}
-              className="flex items-center gap-2 px-3 py-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg text-sm transition-colors"
+              className="flex items-center gap-2 px-3 py-2 bg-surface hover:bg-border text-text rounded-lg text-sm transition-colors border border-border"
             >
               <Square className="w-4 h-4 fill-current" />
               停止
@@ -54,7 +53,7 @@ export default function Controls() {
             </button>
             <button
               onClick={stop}
-              className="flex items-center gap-2 px-3 py-2 bg-gray-600 hover:bg-gray-500 text-white rounded-lg text-sm transition-colors"
+              className="flex items-center gap-2 px-3 py-2 bg-surface hover:bg-border text-text rounded-lg text-sm transition-colors border border-border"
             >
               <Square className="w-4 h-4 fill-current" />
               停止
@@ -63,17 +62,15 @@ export default function Controls() {
         )}
 
         {recordingState === 'saving' && (
-          <span className="text-sm text-gray-400">正在保存...</span>
+          <span className="text-sm text-text/60">正在保存...</span>
         )}
       </div>
 
-      {/* 中间：计时器 */}
       <Timer elapsed={elapsedTime} />
 
-      {/* 右侧：设置按钮 */}
       <button
         onClick={toggleSettings}
-        className="p-2 text-gray-400 hover:text-white transition-colors rounded-lg hover:bg-gray-700"
+        className="p-2 text-text/60 hover:text-text transition-colors rounded-lg hover:bg-surface"
         title="设置"
       >
         <Settings className="w-5 h-5" />

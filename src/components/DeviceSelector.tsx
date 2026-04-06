@@ -17,9 +17,9 @@ export default function DeviceSelector({
 }: DeviceSelectorProps) {
   return (
     <div className="flex items-center gap-2">
-      <label className="text-sm text-gray-400 whitespace-nowrap">{label}:</label>
+      <label className="text-sm text-text/60 whitespace-nowrap">{label}:</label>
       <select
-        className="flex-1 bg-gray-700 text-white text-sm rounded px-2 py-1 border border-gray-600 focus:border-blue-500 focus:outline-none"
+        className="flex-1 bg-base text-text text-sm rounded px-2 py-1 border border-border focus:border-cyan-500 focus:outline-none"
         value={selected ?? ''}
         onChange={(e) => onChange(e.target.value || null)}
         disabled={disabled || devices.length === 0}

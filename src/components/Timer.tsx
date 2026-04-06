@@ -2,7 +2,6 @@ interface TimerProps {
   elapsed: number
 }
 
-// 将秒数格式化为 HH:MM:SS
 function formatTime(totalSeconds: number): string {
   const h = Math.floor(totalSeconds / 3600)
   const m = Math.floor((totalSeconds % 3600) / 60)
@@ -12,7 +11,7 @@ function formatTime(totalSeconds: number): string {
 
 export default function Timer({ elapsed }: TimerProps) {
   return (
-    <span className="font-mono text-sm text-gray-300">
+    <span className="font-mono text-sm text-text/80">
       {formatTime(elapsed)}
     </span>
   )

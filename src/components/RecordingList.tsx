@@ -67,7 +67,6 @@ export function RecordingList() {
         newName: newFileName,
       })
       renameRecordingFile(file.id, newFileName)
-      // 更新文件路径
       const updatedFile = { ...file, filePath: newPath, fileName: newFileName }
       if (currentPlayingFile?.id === file.id) {
         setCurrentPlayingFile(updatedFile)
@@ -82,14 +81,14 @@ export function RecordingList() {
 
   if (recordingFiles.length === 0) {
     return (
-      <div className="bg-gray-50 rounded-lg p-8 text-center">
-        <div className="text-gray-400 mb-2">
+      <div className="bg-surface rounded-lg p-8 text-center">
+        <div className="text-text/40 mb-2">
           <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
           </svg>
         </div>
-        <p className="text-gray-500 text-sm">暂无录制文件</p>
-        <p className="text-gray-400 text-xs mt-1">开始录制后，文件将显示在这里</p>
+        <p className="text-text/60 text-sm">暂无录制文件</p>
+        <p className="text-text/40 text-xs mt-1">开始录制后，文件将显示在这里</p>
       </div>
     )
   }
@@ -98,27 +97,26 @@ export function RecordingList() {
     <div className="space-y-4">
       <AudioPlayer file={currentPlayingFile} />
 
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-        <div className="px-4 py-2 bg-gray-50 border-b border-gray-200 text-sm font-medium text-gray-700">
+      <div className="bg-surface rounded-lg border border-border overflow-hidden">
+        <div className="px-4 py-2 bg-base border-b border-border text-sm font-medium text-text/80">
           本次录制 ({recordingFiles.length} 个文件)
         </div>
 
-        <div className="divide-y divide-gray-100 max-h-64 overflow-y-auto">
+        <div className="divide-y divide-border max-h-64 overflow-y-auto">
           {recordingFiles.map((file) => (
             <div
               key={file.id}
-              className={`px-4 py-3 hover:bg-gray-50 transition-colors ${
-                currentPlayingFile?.id === file.id ? 'bg-blue-50' : ''
+              className={`px-4 py-3 hover:bg-base transition-colors ${
+                currentPlayingFile?.id === file.id ? 'bg-cyan-500/10' : ''
               }`}
             >
               <div className="flex items-center gap-3">
-                {/* 播放按钮 */}
                 <button
                   onClick={() => handlePlay(file)}
                   className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
                     currentPlayingFile?.id === file.id
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      ? 'bg-cyan-500 text-white'
+                      : 'bg-base text-text/60 hover:bg-border'
                   }`}
                 >
                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
@@ -126,7 +124,6 @@ export function RecordingList() {
                   </svg>
                 </button>
 
-                {/* 文件信息 */}
                 <div className="flex-1 min-w-0">
                   {editingId === file.id ? (
                     <input
@@ -139,18 +136,18 @@ export function RecordingList() {
                         if (e.key === 'Escape') setEditingId(null)
                       }}
                       autoFocus
-                      className="w-full text-sm border border-blue-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full text-sm border border-cyan-500 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-cyan-500 bg-base text-text"
                     />
                   ) : (
                     <div
                       onClick={() => handleRename(file)}
-                      className="text-sm font-medium text-gray-800 truncate cursor-pointer hover:text-blue-600"
+                      className="text-sm font-medium text-text truncate cursor-pointer hover:text-cyan-400"
                       title="点击重命名"
                     >
                       {file.fileName}
                     </div>
                   )}
-                  <div className="text-xs text-gray-500 flex gap-2">
+                  <div className="text-xs text-text/60 flex gap-2">
                     <span>{formatTime(file.duration)}</span>
                     <span>·</span>
                     <span>{formatFileSize(file.size)}</span>
@@ -159,11 +156,10 @@ export function RecordingList() {
                   </div>
                 </div>
 
-                {/* 操作按钮 */}
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => handleRename(file)}
-                    className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                    className="p-1.5 text-text/40 hover:text-cyan-400 hover:bg-cyan-500/10 rounded transition-colors"
                     title="重命名"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -172,7 +168,7 @@ export function RecordingList() {
                   </button>
                   <button
                     onClick={() => handleDelete(file)}
-                    className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                    className="p-1.5 text-text/40 hover:text-red-400 hover:bg-red-500/10 rounded transition-colors"
                     title="删除"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

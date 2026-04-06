@@ -19,11 +19,10 @@ export default function ModeTabs() {
   const isRecording = recordingState !== 'idle'
 
   return (
-    <div className="flex border-b border-gray-700 bg-gray-800/50">
+    <div className="flex border-b border-border bg-surface/50">
       {MODES.map((mode) => {
         const isActive = mode === currentMode
         const config = MODE_CONFIG[mode]
-        // 录制中禁用非当前模式的标签
         const isDisabled = isRecording && !isActive
 
         return (
@@ -32,8 +31,8 @@ export default function ModeTabs() {
             className={`
               px-3 py-2 text-xs font-medium transition-colors relative
               ${isActive
-                ? 'text-blue-400 border-b-2 border-blue-400'
-                : 'text-gray-400 hover:text-gray-200'
+                ? 'text-cyan-400 border-b-2 border-cyan-400'
+                : 'text-text/60 hover:text-text'
               }
               ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
             `}
