@@ -6,9 +6,11 @@ mod recording;
 mod tray;
 
 use std::path::PathBuf;
+use std::sync::Mutex;
 use tauri::Manager;
-use tokio::sync::Mutex;
+use tokio::sync::Mutex as AsyncMutex;
 use recording::manager::RecordingManager;
+use commands::webm_recording::WebMRecordingManager;
 use config::AppConfig;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -17,7 +19,11 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_shell::init())
-        .manage(Mutex::new(RecordingManager::new()))
+        .plugin(tauri_plugin_fs::init())
+        .manage(AsyncMutex::new(RecordingManager::new()))
+        .manage(Mutex::new(WebMRecordingManager::new(
+            PathBuf::from(".")  // 占位，在 setup 中更新
+        )))
         .invoke_handler(tauri::generate_handler![
             commands::recording::start_recording,
             commands::recording::pause_recording,
@@ -34,6 +40,10 @@ pub fn run() {
             commands::config::set_ask_save_location,
             commands::file::delete_file,
             commands::file::rename_file,
+            commands::webm_recording::start_webm_recording,
+            commands::webm_recording::stop_webm_recording,
+            commands::webm_recording::get_webm_save_path,
+            commands::webm_recording::set_webm_save_path,
         ])
         .setup(|app| {
             // 初始化系统托盘
@@ -46,9 +56,31 @@ pub fn run() {
             // 从配置恢复保存路径到 RecordingManager
             if let Some(ref save_dir) = app_config.save_dir {
                 if !save_dir.is_empty() {
-                    let manager = app.state::<Mutex<RecordingManager>>();
+                    let manager = app.state::<AsyncMutex<RecordingManager>>();
                     let mut m = manager.blocking_lock();
                     m.set_save_dir(save_dir.clone());
+
+                    // WebMRecordingManager 也使用相同保存路径
+                    let webm_manager = app.state::<Mutex<WebMRecordingManager>>();
+                    let mut wm = webm_manager.lock().unwrap();
+                    wm.set_save_dir(save_dir.clone());
+                }
+            }
+
+            // 如果没有配置保存路径，使用应用数据目录
+            {
+                let webm_manager = app.state::<Mutex<WebMRecordingManager>>();
+                let m = webm_manager.lock().unwrap();
+                let current_dir = m.save_dir();
+                if current_dir.is_empty() || current_dir == "." {
+                    drop(m);
+                    let mut m = webm_manager.lock().unwrap();
+                    let recordings_dir = app_data_dir.join("recordings");
+                    m.set_save_dir(recordings_dir.to_string_lossy().to_string());
+
+                    if let Err(e) = std::fs::create_dir_all(&recordings_dir) {
+                        log::warn!("创建录制目录失败: {}", e);
+                    }
                 }
             }
 

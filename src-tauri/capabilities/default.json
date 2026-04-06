@@ -15,6 +15,39 @@
     "shell:default",
     "shell:allow-execute",
     "shell:allow-spawn",
-    "log:default"
+    "log:default",
+    "fs:default",
+    "fs:allow-appdata-write",
+    "fs:allow-appdata-write-recursive",
+    "fs:allow-appdata-read",
+    "fs:allow-appdata-read-recursive",
+    "fs:allow-appdata-meta",
+    "fs:allow-appdata-meta-recursive",
+    "fs:allow-home-write",
+    "fs:allow-home-write-recursive",
+    "fs:allow-home-read",
+    "fs:allow-home-read-recursive",
+    "fs:allow-desktop-write",
+    "fs:allow-desktop-write-recursive",
+    "fs:allow-desktop-read",
+    "fs:allow-desktop-read-recursive",
+    "fs:allow-document-write",
+    "fs:allow-document-write-recursive",
+    "fs:allow-document-read",
+    "fs:allow-document-read-recursive",
+    "fs:allow-download-write",
+    "fs:allow-download-write-recursive",
+    "fs:allow-download-read",
+    "fs:allow-download-read-recursive",
+    "fs:allow-video-write",
+    "fs:allow-video-write-recursive",
+    "fs:allow-video-read",
+    "fs:allow-video-read-recursive",
+    {
+      "identifier": "fs:scope",
+      "allow": [
+        { "path": "**" }
+      ]
+    }
   ]
 }

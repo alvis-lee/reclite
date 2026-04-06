@@ -1,8 +1,10 @@
 use std::path::PathBuf;
+use std::sync::Mutex as StdMutex;
 use tokio::sync::Mutex;
 use tauri::{Manager, AppHandle, State};
 use crate::recording::manager::RecordingManager;
 use crate::recording::types::{RecordingOptions, RecordingResult};
+use crate::commands::webm_recording::WebMRecordingManager;
 use crate::file_manager;
 use crate::config::AppConfig;
 use log::{info, error};
@@ -81,12 +83,22 @@ pub async fn get_save_path(
 #[tauri::command]
 pub async fn set_save_path(
     state: State<'_, Mutex<RecordingManager>>,
+    webm_state: State<'_, StdMutex<WebMRecordingManager>>,
     app: AppHandle,
     path: String,
 ) -> Result<(), String> {
     info!("[Command:set_save_path] 设置保存路径: {}", path);
     let mut manager = state.lock().await;
     manager.set_save_dir(path.clone());
+
+    // 同步更新 WebMRecordingManager
+    {
+        let mut webm_manager = webm_state.lock().map_err(|e| {
+            error!("[Command:set_save_path] 获取 WebM 状态锁失败: {}", e);
+            format!("获取 WebM 状态锁失败: {}", e)
+        })?;
+        webm_manager.set_save_dir(path.clone());
+    }
 
     // 持久化到配置文件
     let app_data_dir = app.path().app_data_dir()
@@ -97,7 +109,7 @@ pub async fn set_save_path(
     let mut config = AppConfig::load(&app_data_dir);
     config.save_dir = Some(path);
     config.save(&app_data_dir)?;
-    
+
     info!("[Command:set_save_path] 保存路径已持久化到配置");
     Ok(())
 }
