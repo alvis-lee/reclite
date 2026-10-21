@@ -7,7 +7,8 @@ mod tray;
 
 use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use tokio::sync::Mutex as AsyncMutex;
 use recording::manager::RecordingManager;
 use commands::webm_recording::WebMRecordingManager;
@@ -15,11 +16,32 @@ use config::AppConfig;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // 全局快捷键触发后统一发控制事件, 由前端按当前模式与状态执行
+    let toggle_record: Shortcut = "ctrl+shift+r".parse().expect("合法快捷键定义");
+    let toggle_pause: Shortcut = "ctrl+shift+p".parse().expect("合法快捷键定义");
+
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(move |app, shortcut, event| {
+                    if event.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    let action = if shortcut == &toggle_record {
+                        "toggle-record"
+                    } else if shortcut == &toggle_pause {
+                        "toggle-pause"
+                    } else {
+                        return;
+                    };
+                    let _ = app.emit("control:request", serde_json::json!({ "action": action }));
+                })
+                .build(),
+        )
         .manage(AsyncMutex::new(RecordingManager::new()))
         .manage(Mutex::new(WebMRecordingManager::new(
             PathBuf::from(".")  // 占位，在 setup 中更新
@@ -45,10 +67,23 @@ pub fn run() {
             commands::webm_recording::stop_webm_recording,
             commands::webm_recording::get_webm_save_path,
             commands::webm_recording::set_webm_save_path,
+            tray::sync_recording_state,
+            tray::update_tray_elapsed,
         ])
         .setup(|app| {
             // 初始化系统托盘
             tray::setup_tray(app)?;
+
+            // 关闭主窗口时隐藏到托盘, 不退出应用 (录制与全局快捷键继续有效)
+            if let Some(window) = app.get_webview_window("main") {
+                let win = window.clone();
+                window.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = win.hide();
+                    }
+                });
+            }
 
             // 读取应用配置
             let app_data_dir = app.path().app_data_dir()?;
@@ -142,6 +177,15 @@ pub fn run() {
             log::info!("RecLite 应用启动");
             log::info!("启动时间: {}", start_time);
             log::info!("========================================");
+
+            // 注册全局快捷键 (放在日志插件注册后, 失败信息可写入日志文件)
+            let shortcuts = app.global_shortcut();
+            if let Err(e) = shortcuts.register("ctrl+shift+r") {
+                log::warn!("注册全局快捷键 Ctrl+Shift+R 失败: {}", e);
+            }
+            if let Err(e) = shortcuts.register("ctrl+shift+p") {
+                log::warn!("注册全局快捷键 Ctrl+Shift+P 失败: {}", e);
+            }
 
             Ok(())
         })

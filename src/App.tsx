@@ -1,7 +1,7 @@
 import { useRecordingStore } from './stores/recordingStore'
 import { useSettingsStore } from './stores/settingsStore'
 import { useDevices } from './hooks/useDevices'
-import { useRecordingEvents } from './hooks/useRecording'
+import { useRecordingEvents, useControlRequests } from './hooks/useRecording'
 import { MODE_CONFIG } from './types'
 import ModeTabs from './components/ModeTabs'
 import Preview from './components/Preview'
@@ -14,6 +14,7 @@ import { RecordingList } from './components/RecordingList'
 export default function App() {
   useDevices()
   useRecordingEvents()
+  useControlRequests()
 
   const currentMode = useRecordingStore((s) => s.currentMode)
   const recordingState = useRecordingStore((s) => s.recordingState)

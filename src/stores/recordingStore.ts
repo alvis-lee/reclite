@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { invoke } from '@tauri-apps/api/core'
 import type { RecordingMode, RecordingState, Device, DisplayDevice, RecordingFile } from '../types'
 
 interface RecordingStore {
@@ -69,8 +70,16 @@ export const useRecordingStore = create<RecordingStore>()((set, get) => ({
     return true
   },
 
-  setRecordingState: (state) => set({ recordingState: state }),
-  setElapsedTime: (seconds) => set({ elapsedTime: seconds }),
+  // 状态变化同步到 Rust 托盘, 作为托盘菜单/图标/tooltip 的数据源
+  setRecordingState: (state) => {
+    set({ recordingState: state })
+    invoke('sync_recording_state', { state }).catch(() => {})
+  },
+  // 计时同步到托盘 tooltip (FFmpeg 与前端录制两条路径统一经此)
+  setElapsedTime: (seconds) => {
+    set({ elapsedTime: seconds })
+    invoke('update_tray_elapsed', { seconds }).catch(() => {})
+  },
   setLastSaveResult: (result) => set({ lastSaveResult: result }),
 
   setAudioDevices: (devices) => {

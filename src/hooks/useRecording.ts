@@ -1,7 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { open } from '@tauri-apps/plugin-dialog'
+import {
+  isPermissionGranted,
+  requestPermission,
+  sendNotification,
+} from '@tauri-apps/plugin-notification'
 import { useRecordingStore } from '../stores/recordingStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import type { RecordingState, RecordingResult, RecordingMode } from '../types'
@@ -84,7 +89,7 @@ export function useRecordingEvents() {
   }, [])
 }
 
-// 在 Controls 组件调用，提供录制操作方法
+// 在 Controls 组件调用，提供录制操作方法；各操作返回是否成功，供托盘/快捷键路径反馈通知
 export function useRecordingActions() {
   const currentMode = useRecordingStore((s) => s.currentMode)
   const selectedAudioDevice = useRecordingStore((s) => s.selectedAudioDevice)
@@ -97,7 +102,7 @@ export function useRecordingActions() {
     if (isFrontendRecordingMode(currentMode)) {
       console.log('[useRecordingActions] 使用前端录制')
       useRecordingStore.getState().setRecordingState('recording')
-      return
+      return true
     }
 
     // 仅录音模式使用后端 FFmpeg
@@ -111,8 +116,10 @@ export function useRecordingActions() {
       })
       console.log('[useRecordingActions] start_recording 调用成功')
       useRecordingStore.getState().setRecordingState('recording')
+      return true
     } catch (e) {
       console.error('[useRecordingActions] 开始录制失败:', e)
+      return false
     }
   }
 
@@ -122,8 +129,10 @@ export function useRecordingActions() {
       await invoke('pause_recording')
       console.log('[useRecordingActions] pause_recording 调用成功')
       useRecordingStore.getState().setRecordingState('paused')
+      return true
     } catch (e) {
       console.error('[useRecordingActions] 暂停录制失败:', e)
+      return false
     }
   }
 
@@ -133,8 +142,10 @@ export function useRecordingActions() {
       await invoke('resume_recording')
       console.log('[useRecordingActions] resume_recording 调用成功')
       useRecordingStore.getState().setRecordingState('recording')
+      return true
     } catch (e) {
       console.error('[useRecordingActions] 恢复录制失败:', e)
+      return false
     }
   }
 
@@ -145,7 +156,7 @@ export function useRecordingActions() {
     if (isFrontendRecordingMode(currentMode)) {
       console.log('[useRecordingActions] 使用前端停止')
       useRecordingStore.getState().setRecordingState('saving')
-      return
+      return true
     }
 
     // 仅录音模式使用后端 FFmpeg
@@ -176,11 +187,87 @@ export function useRecordingActions() {
           })
         }
       }
+      return true
     } catch (e) {
       console.error('[useRecordingActions] 停止录制失败:', e)
       useRecordingStore.getState().setRecordingState('idle')
+      return false
     }
   }
 
   return { start, pause, resume, stop }
+}
+
+// 窗口隐藏时用系统通知反馈控制结果
+async function notifyControlResult(body: string) {
+  try {
+    let granted = await isPermissionGranted()
+    if (!granted) granted = (await requestPermission()) === 'granted'
+    if (granted) {
+      await sendNotification({ title: 'RecLite', body })
+    }
+  } catch (e) {
+    console.error('[useControlRequests] 发送通知失败:', e)
+  }
+}
+
+// 在 App 根组件调用：监听托盘菜单与全局快捷键发来的控制请求，按当前录制状态执行
+export function useControlRequests() {
+  const { start, pause, resume, stop } = useRecordingActions()
+  // 事件回调只注册一次, 用 ref 持有最新 actions, 保证拿到当前模式与设备
+  const actionsRef = useRef({ start, pause, resume, stop })
+  actionsRef.current = { start, pause, resume, stop }
+
+  useEffect(() => {
+    let cancelled = false
+    let unlisten: (() => void) | undefined
+
+    async function setup() {
+      const un = await listen<{ action: string }>('control:request', async (e) => {
+        const { action } = e.payload
+        const state = useRecordingStore.getState().recordingState
+        console.log('[useControlRequests] 控制请求:', action, '当前状态:', state)
+
+        // 保存中忽略一切控制请求
+        if (state === 'saving') return
+
+        const actions = actionsRef.current
+        if (action === 'toggle-record') {
+          if (state === 'idle') {
+            if (!(await actions.start())) {
+              await notifyControlResult('开始录制失败, 请检查设备是否可用')
+            }
+          } else if (!(await actions.stop())) {
+            await notifyControlResult('停止录制失败')
+          }
+        } else if (action === 'toggle-pause') {
+          if (state === 'recording') {
+            if (!(await actions.pause())) {
+              await notifyControlResult('暂停录制失败')
+            }
+          } else if (state === 'paused') {
+            if (!(await actions.resume())) {
+              await notifyControlResult('恢复录制失败')
+            }
+          }
+        } else if (action === 'stop' && state !== 'idle') {
+          if (!(await actions.stop())) {
+            await notifyControlResult('停止录制失败')
+          }
+        }
+      })
+      if (cancelled) {
+        un()
+        return
+      }
+      unlisten = un
+    }
+
+    setup()
+
+    return () => {
+      cancelled = true
+      unlisten?.()
+    }
+  }, [])
 }
